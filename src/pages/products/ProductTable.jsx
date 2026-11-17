@@ -11,6 +11,7 @@ import { ProductFormModal } from './ProductModals';
 import './ProductTable.css';
 
 const STATUS_OPTS = [
+  { value: '',         label: 'All Statuses' },
   { value: 'active',   label: 'Active',   icon: 'fa-circle-check' },
   { value: 'inactive', label: 'Inactive', icon: 'fa-circle-xmark' },
 ];
@@ -33,9 +34,14 @@ const SORT_OPTS = [
   { value: 'stock_quantity',label: 'Stock Qty' },
 ];
 const LIMIT_OPTS = [
-  { value: 10, label: '10 / page' },
-  { value: 20, label: '20 / page' },
-  { value: 50, label: '50 / page' },
+  { value: 10,  label: '10 / page' },
+  { value: 20,  label: '20 / page' },
+  { value: 50,  label: '50 / page' },
+  { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
 ];
 
 // ── Stock Badge ─────────────────────────────────────────────────
@@ -101,7 +107,7 @@ const ProductTable = () => {
 
   const {
     products, meta, filters, loading, error,
-    selectedIds, fetchProducts, setFilter,
+    selectedIds, fetchProducts, setFilter, resetFilters,
     toggleSelect, toggleSelectAll, clearSelection,
     deleteProducts, deactivateProducts,
     categoryOptions, fetchCategoryOptions,
@@ -123,6 +129,21 @@ const ProductTable = () => {
     setSearchInput('');
     setFilter('search', '');
   };
+
+  const handleClearFilters = () => {
+    setSearchInput('');
+    clearSelection();
+    resetFilters();
+  };
+
+  const hasActiveFilters = Boolean(
+    filters.search
+    || filters.status
+    || filters.category_id
+    || filters.tax_type
+    || filters.unit_of_measure
+    || Number(filters.low_stock) === 1
+  );
 
   useEffect(() => { fetchProducts(); }, [filters]);
   useEffect(() => { fetchCategoryOptions(); }, []);
@@ -206,6 +227,16 @@ const ProductTable = () => {
             title="Show low stock only"
           >
             <i className="fas fa-triangle-exclamation" /> Low Stock
+          </button>
+
+          <button
+            className="pt-clear-filters-btn"
+            onClick={handleClearFilters}
+            type="button"
+            disabled={!hasActiveFilters}
+            title="Clear all product filters"
+          >
+            <i className="fas fa-filter-circle-xmark" /> Clear Filters
           </button>
         </div>
 

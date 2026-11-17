@@ -37,7 +37,17 @@ const useProductStore = create(
         set((s) => ({
           filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 },
         })),
-      resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+      resetFilters: () =>
+        set((s) => ({
+          filters: {
+            ...DEFAULT_FILTERS,
+            status: '',
+            sortBy: s.filters.sortBy || DEFAULT_FILTERS.sortBy,
+            sortOrder: s.filters.sortOrder || DEFAULT_FILTERS.sortOrder,
+            limit: s.filters.limit || DEFAULT_FILTERS.limit,
+            page: 1,
+          },
+        })),
 
       // ── Category Filters ────────────────────────────────────
       setCatFilter: (key, value) =>
@@ -175,13 +185,32 @@ const useProductStore = create(
       clearCatSelection: () => set({ selectedCatIds: [] }),
 
       // ── Excel Export ────────────────────────────────────────
+      // Export every product matching the active filters, not only the current page.
       downloadProductsExcel: async () => {
-        const { products } = get();
-        if (!products.length) return;
+        const { filters } = get();
+        const exportLimit = 500;
+        let page = 1;
+        let totalPages = 1;
+        const allProducts = [];
+
+        do {
+          const res = await productService.getProducts({
+            ...filters,
+            page,
+            limit: exportLimit,
+          });
+
+          const batch = Array.isArray(res.data?.data) ? res.data.data : [];
+          allProducts.push(...batch);
+          totalPages = Math.max(1, Number(res.data?.meta?.total_pages || 1));
+          page += 1;
+        } while (page <= totalPages);
+
+        if (!allProducts.length) return;
 
         const XLSX = await import('xlsx');
 
-        const rows = products.map((p) => ({
+        const rows = allProducts.map((p) => ({
           'Name':            p.name || '',
           'SKU':             p.sku || '',
           'Category':        p.category_name || '',
@@ -196,7 +225,7 @@ const useProductStore = create(
 
         const ws = XLSX.utils.json_to_sheet(rows);
         ws['!cols'] = Object.keys(rows[0]).map((key) => ({
-          wch: Math.max(key.length, ...rows.map((r) => String(r[key]).length)) + 2,
+          wch: Math.max(key.length, ...rows.map((r) => String(r[key] ?? '').length)) + 2,
         }));
 
         const wb = XLSX.utils.book_new();
