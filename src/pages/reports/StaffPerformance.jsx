@@ -26,6 +26,16 @@ const StaffPerformance = () => {
   });
   const setF = (key, val) => setFilters((f) => ({ ...f, [key]: val }));
   const sym  = filters.currency === 'USD' ? '$' : '₦';
+  const clearFilters = () => {
+    const now = new Date();
+    setFilters({
+      from: new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0],
+      to: now.toISOString().split('T')[0],
+      currency: 'NGN',
+    });
+    setExpanded(null);
+    setData(null);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -65,6 +75,9 @@ const StaffPerformance = () => {
               ))}
             </div>
           </div>
+          <button className="list-clear-filters-btn" onClick={clearFilters} type="button">
+            <i className="fas fa-filter-circle-xmark" /> Clear Filters
+          </button>
           <button className="rpt-run-btn" onClick={load} disabled={loading} type="button">
             {loading ? <><span className="rpt-spinner" /> Loading...</> : <><i className="fas fa-rotate-right" /> Run</>}
           </button>

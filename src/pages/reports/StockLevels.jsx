@@ -24,6 +24,10 @@ const LIMIT_OPTIONS = [
   { value: 20, label: '20 / page' },
   { value: 50, label: '50 / page' },
   { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
 ];
 
 const STOCK_STATUS = {
@@ -60,6 +64,7 @@ const StockLevels = () => {
   const { showToast } = useToastStore();
   const [nav, setNav] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   const [categories, setCategories] = useState([]);
   const [data, setData] = useState(null);
@@ -163,38 +168,87 @@ const StockLevels = () => {
     setF('search', '');
   };
 
-  const exportCurrentView = () => {
-    if (!products.length) {
-      showToast('No stock rows to export for the current view.', 'info');
-      return;
+  const handleClearFilters = () => {
+    const now = new Date();
+    setSearchInput('');
+    setFilters((current) => ({
+      ...current,
+      from: new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0],
+      to: now.toISOString().split('T')[0],
+      category_id: '',
+      filter: 'all',
+      search: '',
+      page: 1,
+    }));
+  };
+
+  const defaultFrom = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+  const defaultTo = new Date().toISOString().split('T')[0];
+  const hasActiveFilters = Boolean(
+    filters.category_id || filters.filter !== 'all' || filters.search || filters.from !== defaultFrom || filters.to !== defaultTo
+  );
+
+  const exportAllFiltered = async () => {
+    setExporting(true);
+    try {
+      const allProducts = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const params = {
+          from: filters.from,
+          to: filters.to,
+          filter: filters.filter,
+          page,
+          limit: 500,
+        };
+        if (filters.category_id) params.category_id = filters.category_id;
+        if (filters.search) params.search = filters.search;
+
+        const response = await reportService.getStockLevels(params);
+        const payload = response.data?.data || {};
+        allProducts.push(...(payload.products || []));
+        totalPages = Math.max(1, Number(payload.meta?.total_pages || 1));
+        page += 1;
+      } while (page <= totalPages);
+
+      if (!allProducts.length) {
+        showToast('No stock rows to export for the selected filters.', 'info');
+        return;
+      }
+
+      const headers = [
+        'Product', 'SKU', 'Category', 'Unit', 'Current Stock', 'Reorder Level',
+        'Units Sold In Period', 'Units Received In Period', 'Unit Price', 'Stock Value', 'Status',
+      ];
+      const rows = allProducts.map((product) => [
+        product.product_name,
+        product.sku,
+        product.category || '',
+        product.unit_of_measure,
+        product.current_stock,
+        product.reorder_level,
+        product.units_sold_in_period,
+        product.units_received_in_period,
+        product.unit_price,
+        product.stock_value,
+        STOCK_STATUS[product.stock_status]?.label || product.stock_status,
+      ]);
+
+      const csv = [headers, ...rows].map((row) => row.map(toCsvValue).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `otelex-stock-levels-${filters.from}-to-${filters.to}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to export stock levels.', 'error');
+    } finally {
+      setExporting(false);
     }
-
-    const headers = [
-      'Product', 'SKU', 'Category', 'Unit', 'Current Stock', 'Reorder Level',
-      'Units Sold In Period', 'Units Received In Period', 'Unit Price', 'Stock Value', 'Status',
-    ];
-    const rows = products.map((p) => [
-      p.product_name,
-      p.sku,
-      p.category || '',
-      p.unit_of_measure,
-      p.current_stock,
-      p.reorder_level,
-      p.units_sold_in_period,
-      p.units_received_in_period,
-      p.unit_price,
-      p.stock_value,
-      STOCK_STATUS[p.stock_status]?.label || p.stock_status,
-    ]);
-
-    const csv = [headers, ...rows].map((row) => row.map(toCsvValue).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `otelex-stock-levels-${filters.from}-to-${filters.to}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
   };
 
   const healthTotal = Math.max(Number(summary.total_tracked_skus || 0), 1);
@@ -280,11 +334,14 @@ const StockLevels = () => {
               <i className="fas fa-arrow-right" />
             </button>
           </div>
+          <button className="list-clear-filters-btn" onClick={handleClearFilters} disabled={!hasActiveFilters} type="button">
+            <i className="fas fa-filter-circle-xmark" /> Clear Filters
+          </button>
           <button className="rpt-run-btn" onClick={load} disabled={loading} type="button">
             {loading ? <><span className="rpt-spinner" /> Loading...</> : <><i className="fas fa-rotate-right" /> Run</>}
           </button>
-          <button className="rpt-export-btn" onClick={exportCurrentView} disabled={loading || !products.length} type="button">
-            <i className="fas fa-file-export" /> Export CSV
+          <button className="rpt-export-btn" onClick={exportAllFiltered} disabled={loading || exporting || !meta.total} type="button">
+            {exporting ? <><span className="rpt-spinner" /> Exporting...</> : <><i className="fas fa-file-export" /> Export CSV</>}
           </button>
         </div>
 

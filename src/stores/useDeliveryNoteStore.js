@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import deliveryNoteService from '../services/deliveryNoteService';
+import fetchAllPaginated from '../utils/fetchAllPaginated';
 
 const DEFAULT_FILTERS = {
   search: '',
@@ -45,6 +46,15 @@ const useDeliveryNoteStore = create(
           filters: { ...state.filters, [key]: value, page: key === 'page' ? value : 1 },
         })),
       resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+      clearFilters: () => set((state) => ({
+        filters: {
+          ...DEFAULT_FILTERS,
+          sortBy: state.filters.sortBy,
+          sortOrder: state.filters.sortOrder,
+          limit: state.filters.limit,
+          page: 1,
+        },
+      })),
 
       // ── Fetch list ─────────────────────────────────────────────
       fetchDeliveryNotes: async (overrides = {}) => {
@@ -117,7 +127,8 @@ const useDeliveryNoteStore = create(
 
       // ── Excel export ───────────────────────────────────────────
       downloadDeliveryNotesExcel: async () => {
-        const { deliveryNotes } = get();
+        const { filters } = get();
+        const deliveryNotes = await fetchAllPaginated(deliveryNoteService.getDeliveryNotes, filters, 500);
         if (!deliveryNotes.length) return;
         const XLSX = await import('xlsx');
         const rows = deliveryNotes.map((note) => ({

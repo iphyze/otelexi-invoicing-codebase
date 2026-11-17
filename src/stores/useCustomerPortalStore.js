@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import customerPortalService from '../services/customerPortalService';
+import fetchAllPaginated from '../utils/fetchAllPaginated';
 
 const DEFAULT_FILTERS = {
   search: '', status: '', from: '', to: '', page: 1, limit: 10,
@@ -20,6 +21,13 @@ const useCustomerPortalStore = create(
         filters: { ...state.filters, [key]: value, page: key === 'page' ? value : 1 },
       })),
       resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+      clearFilters: () => set((state) => ({
+        filters: {
+          ...DEFAULT_FILTERS,
+          limit: state.filters.limit,
+          page: 1,
+        },
+      })),
 
       fetchLinks: async (overrides = {}) => {
         const filters = { ...get().filters, ...overrides };
@@ -51,7 +59,8 @@ const useCustomerPortalStore = create(
       },
 
       downloadLinksExcel: async () => {
-        const { links } = get();
+        const { filters } = get();
+        const links = await fetchAllPaginated(customerPortalService.getCustomerPortalLinks, filters, 500);
         if (!links.length) return;
         const XLSX = await import('xlsx');
         const rows = links.map((link) => ({

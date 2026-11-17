@@ -35,6 +35,16 @@ const TYPE_OPTIONS = [
 ];
 
 const INITIAL_FILTERS = { search: '', movement_type: '', from: '', to: '', page: 1, limit: 20 };
+const LIMIT_OPTIONS = [
+  { value: 10, label: '10 / page' },
+  { value: 20, label: '20 / page' },
+  { value: 50, label: '50 / page' },
+  { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
+];
 const INITIAL_FORM = { product_id: '', adjustment_type: 'increase', quantity: '', reason_code: 'physical_count', reason: '' };
 const number = (value) => Number(value || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -163,7 +173,18 @@ const StockMovements = () => {
   useEffect(() => { loadMovements(); }, [loadMovements]);
 
   const submitSearch = () => setFilters((current) => ({ ...current, search: searchValue.trim(), page: 1 }));
-  const pages = useMemo(() => Array.from({ length: meta?.total_pages || 1 }, (_, index) => index + 1), [meta]);
+  const hasActiveFilters = Boolean(filters.search || filters.movement_type || filters.from || filters.to);
+  const handleClearFilters = () => {
+    setSearchValue('');
+    setFilters((current) => ({ ...INITIAL_FILTERS, limit: current.limit }));
+  };
+  const pages = useMemo(() => {
+    const totalPages = meta?.total_pages || 1;
+    const currentPage = filters.page || 1;
+    const range = [];
+    for (let page = Math.max(1, currentPage - 2); page <= Math.min(totalPages, currentPage + 2); page += 1) range.push(page);
+    return range;
+  }, [meta, filters.page]);
 
   return (
     <div className={`main-container theme-${theme}`}>
@@ -201,6 +222,10 @@ const StockMovements = () => {
             <SelectInput options={MOVEMENT_OPTIONS} value={filters.movement_type} onChange={(value) => setFilters((current) => ({ ...current, movement_type: value, page: 1 }))} clearable />
             <DatePicker value={filters.from} onChange={(value) => setFilters((current) => ({ ...current, from: value, page: 1 }))} placeholder="From date" />
             <DatePicker value={filters.to} onChange={(value) => setFilters((current) => ({ ...current, to: value, page: 1 }))} placeholder="To date" />
+            <SelectInput options={LIMIT_OPTIONS} value={filters.limit} onChange={(value) => setFilters((current) => ({ ...current, limit: Number(value), page: 1 }))} />
+            <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all stock movement filters">
+              <i className="fas fa-filter-circle-xmark" /> Clear Filters
+            </button>
           </div>
 
           <div className="stm-table-card">

@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import paymentService from '../services/paymentService';
+import fetchAllPaginated from '../utils/fetchAllPaginated';
 
 const DEFAULT_FILTERS = {
   search: '', invoice_id: '', client_id: '', payment_method: '',
@@ -30,12 +31,28 @@ const usePaymentStore = create(
           filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 },
         })),
       resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+      clearFilters: () => set((state) => ({
+        filters: {
+          ...DEFAULT_FILTERS,
+          sortBy: state.filters.sortBy,
+          sortOrder: state.filters.sortOrder,
+          limit: state.filters.limit,
+          page: 1,
+        },
+      })),
 
       setPaymentLinkFilter: (key, value) =>
         set((s) => ({
           paymentLinkFilters: { ...s.paymentLinkFilters, [key]: value, page: key === 'page' ? value : 1 },
         })),
       resetPaymentLinkFilters: () => set({ paymentLinkFilters: { ...DEFAULT_LINK_FILTERS } }),
+      clearPaymentLinkFilters: () => set((state) => ({
+        paymentLinkFilters: {
+          ...DEFAULT_LINK_FILTERS,
+          limit: state.paymentLinkFilters.limit,
+          page: 1,
+        },
+      })),
 
       fetchPayments: async (overrides = {}) => {
         const filters = { ...get().filters, ...overrides };
@@ -127,7 +144,8 @@ const usePaymentStore = create(
       },
 
       downloadPaymentsExcel: async () => {
-        const { payments } = get();
+        const { filters } = get();
+        const payments = await fetchAllPaginated(paymentService.getPayments, filters, 500);
         if (!payments.length) return;
         const XLSX = await import('xlsx');
         const rows = payments.map((p) => ({
@@ -152,7 +170,8 @@ const usePaymentStore = create(
       },
 
       downloadPaymentLinksExcel: async () => {
-        const { paymentLinks } = get();
+        const { paymentLinkFilters } = get();
+        const paymentLinks = await fetchAllPaginated(paymentService.getPaymentLinks, paymentLinkFilters, 500);
         if (!paymentLinks.length) return;
         const XLSX = await import('xlsx');
         const rows = paymentLinks.map((link) => ({

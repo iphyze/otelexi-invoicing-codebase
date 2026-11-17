@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import invoiceService from '../services/invoiceService';
 import { getPaymentTermLabel } from '../utils/paymentTerms';
+import fetchAllPaginated from '../utils/fetchAllPaginated';
 
 const DEFAULT_FILTERS = {
   search: '', status: '', client_id: '',
@@ -32,6 +33,15 @@ const useInvoiceStore = create(
           filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 },
         })),
       resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+
+      clearFilters: () => set((s) => ({
+        filters: {
+          ...DEFAULT_FILTERS,
+          search: '', status: '', client_id: '', from: '', to: '',
+          sortBy: s.filters.sortBy, sortOrder: s.filters.sortOrder, limit: s.filters.limit, page: 1,
+        },
+        selectedIds: [],
+      })),
 
       // ── Fetch list ─────────────────────────────────────────────
       fetchInvoices: async (overrides = {}) => {
@@ -148,7 +158,8 @@ const useInvoiceStore = create(
 
       // ── Excel export ───────────────────────────────────────────
       downloadInvoicesExcel: async () => {
-        const { invoices } = get();
+        const { filters } = get();
+        const invoices = await fetchAllPaginated(invoiceService.getInvoices, filters, 500);
         if (!invoices.length) return;
         const XLSX = await import('xlsx');
         const rows = invoices.map((inv) => ({

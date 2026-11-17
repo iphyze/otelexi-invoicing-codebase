@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import clientService from '../services/clientService';
 import { getPaymentTermLabel } from '../utils/paymentTerms';
+import fetchAllPaginated from '../utils/fetchAllPaginated';
 
 const DEFAULT_FILTERS = {
   search: '', status: 'active', currency: '',
@@ -29,6 +30,15 @@ const useClientStore = create(
         set((s) => ({ filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 } })),
 
       resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+
+      clearFilters: () => set((s) => ({
+        filters: {
+          ...DEFAULT_FILTERS,
+          search: '', status: '', currency: '',
+          sortBy: s.filters.sortBy, sortOrder: s.filters.sortOrder, limit: s.filters.limit, page: 1,
+        },
+        selectedIds: [],
+      })),
 
       setContactFilter: (key, value) =>
         set((s) => ({ contactFilters: { ...s.contactFilters, [key]: value, page: key === 'page' ? value : 1 } })),
@@ -123,7 +133,8 @@ const useClientStore = create(
 
       // ── Excel Export ─────────────────────────────────────────
       downloadClientsExcel: async () => {
-        const { clients } = get();
+        const { filters } = get();
+        const clients = await fetchAllPaginated(clientService.getClients, filters, 500);
         if (!clients.length) return;
 
         const XLSX = await import('xlsx');
@@ -135,9 +146,14 @@ const useClientStore = create(
           allContacts = contactsRes.data.data || [];
         } catch { /* proceed without contacts sheet */ }
 
-        // Lookup map: client id → company name
+        // Keep the contacts sheet aligned with the exported client result set.
         const clientNameMap = {};
-        clients.forEach((c) => { clientNameMap[c.id] = c.company_name; });
+        const exportedClientIds = new Set();
+        clients.forEach((c) => {
+          clientNameMap[c.id] = c.company_name;
+          exportedClientIds.add(Number(c.id));
+        });
+        allContacts = allContacts.filter((c) => exportedClientIds.has(Number(c.client_id)));
 
         // ── Sheet 1: Clients ──────────────────────────────────
         const clientRows = clients.map((c) => ({

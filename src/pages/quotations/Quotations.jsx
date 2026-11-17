@@ -80,9 +80,14 @@ const SORT_OPTS = [
 ];
 
 const LIMIT_OPTS = [
-  { value: 10, label: '10 / page' },
-  { value: 20, label: '20 / page' },
-  { value: 50, label: '50 / page' },
+  { value: 10,  label: '10 / page' },
+  { value: 20,  label: '20 / page' },
+  { value: 50,  label: '50 / page' },
+  { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
 ];
 
 // ── Skeleton ──────────────────────────────────────────────────────
@@ -118,7 +123,7 @@ const Quotations = () => {
   const {
     quotations, meta, filters, loading, error,
     selectedIds, stats,
-    fetchQuotations, setFilter, fetchStats,
+    fetchQuotations, setFilter, clearFilters, fetchStats,
     toggleSelect, toggleSelectAll, clearSelection,
     deleteQuotations, sendQuotation, acceptQuotation,
     rejectQuotation, reopenQuotation,
@@ -135,6 +140,8 @@ const Quotations = () => {
 
   const submitSearch = useCallback(() => setFilter('search', searchInput.trim()), [searchInput]);
   const clearSearch = () => { setSearchInput(''); setFilter('search', ''); };
+  const handleClearFilters = () => { setSearchInput(''); clearFilters(); };
+  const hasActiveFilters = Boolean(filters.search || filters.status || filters.client_id || filters.from || filters.to);
 
   useEffect(() => { fetchQuotations(); }, [filters]);
   useEffect(() => { fetchStats(); document.title = 'Otelex | Quotations'; }, []);
@@ -304,6 +311,9 @@ const Quotations = () => {
                 onChange={(v) => setFilter('to', v)}
                 placeholder="To date"
               />
+              <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all quotation filters">
+                <i className="fas fa-filter-circle-xmark" /> Clear Filters
+              </button>
             </div>
             <div className="qt-toolbar-right">
               <SelectInput options={SORT_OPTS} value={filters.sortBy} onChange={(v) => setFilter('sortBy', v)} className="qt-filter-sel" />

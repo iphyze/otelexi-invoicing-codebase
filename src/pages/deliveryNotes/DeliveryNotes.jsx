@@ -39,6 +39,11 @@ const LIMIT_OPTS = [
   { value: 10, label: '10 / page' },
   { value: 20, label: '20 / page' },
   { value: 50, label: '50 / page' },
+  { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
 ];
 
 const statCards = [
@@ -97,6 +102,7 @@ const DeliveryNotes = () => {
     fetchDeliveryNotes,
     fetchStats,
     setFilter,
+    clearFilters,
     downloadDeliveryNotesExcel,
   } = useDeliveryNoteStore();
 
@@ -109,6 +115,8 @@ const DeliveryNotes = () => {
 
   const submitSearch = useCallback(() => setFilter('search', searchInput.trim()), [searchInput, setFilter]);
   const clearSearch = () => { setSearchInput(''); setFilter('search', ''); };
+  const hasActiveFilters = Boolean(filters.search || filters.status || filters.client_id || filters.invoice_id || filters.from || filters.to);
+  const handleClearFilters = () => { setSearchInput(''); clearFilters(); };
 
   const totalPages = meta?.total_pages || 1;
   const currentPage = filters.page || 1;
@@ -175,6 +183,9 @@ const DeliveryNotes = () => {
             <div className="invt-toolbar-right">
               <SelectInput options={SORT_OPTS} value={filters.sortBy} onChange={(value) => setFilter('sortBy', value)} className="invt-filter-sel" />
               <SelectInput options={LIMIT_OPTS} value={filters.limit} onChange={(value) => setFilter('limit', Number(value))} className="invt-filter-sel" />
+              <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all delivery note filters">
+                <i className="fas fa-filter-circle-xmark" /> Clear Filters
+              </button>
               <button className="invt-btn-dl" onClick={downloadDeliveryNotesExcel} type="button" disabled={!deliveryNotes.length} title="Export">
                 <i className="fas fa-file-excel" /> Export
               </button>

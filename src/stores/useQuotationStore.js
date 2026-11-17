@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import quotationService from '../services/quotationService';
 import { sendDocumentWithPdf } from '../utils/documentEmail';
+import fetchAllPaginated from '../utils/fetchAllPaginated';
 
 const DEFAULT_FILTERS = {
   search: '', status: '', client_id: '',
@@ -32,6 +33,15 @@ const useQuotationStore = create(
           filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 },
         })),
       resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+
+      clearFilters: () => set((s) => ({
+        filters: {
+          ...DEFAULT_FILTERS,
+          search: '', status: '', client_id: '', from: '', to: '',
+          sortBy: s.filters.sortBy, sortOrder: s.filters.sortOrder, limit: s.filters.limit, page: 1,
+        },
+        selectedIds: [],
+      })),
 
       // ── Fetch list ─────────────────────────────────────────────
       fetchQuotations: async (overrides = {}) => {
@@ -152,7 +162,8 @@ const useQuotationStore = create(
 
       // ── Excel export ───────────────────────────────────────────
       downloadQuotationsExcel: async () => {
-        const { quotations } = get();
+        const { filters } = get();
+        const quotations = await fetchAllPaginated(quotationService.getQuotations, filters, 500);
         if (!quotations.length) return;
         const XLSX = await import('xlsx');
         const rows = quotations.map((q) => ({

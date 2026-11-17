@@ -31,6 +31,11 @@ const Outstanding = () => {
   const [filters, setFilters] = useState({ currency: 'NGN', bucket: '' });
   const setF = (key, val) => setFilters((f) => ({ ...f, [key]: val }));
   const sym  = filters.currency === 'USD' ? '$' : '₦';
+  const clearFilters = () => {
+    setFilters({ currency: 'NGN', bucket: '' });
+    setData(null);
+    setSummary(null);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -78,6 +83,9 @@ const Outstanding = () => {
               ))}
             </div>
           </div>
+          <button className="list-clear-filters-btn" onClick={clearFilters} type="button">
+            <i className="fas fa-filter-circle-xmark" /> Clear Filters
+          </button>
           <button className="rpt-run-btn" onClick={load} disabled={loading} type="button">
             {loading ? <><span className="rpt-spinner" /> Loading...</> : <><i className="fas fa-rotate-right" /> Run</>}
           </button>

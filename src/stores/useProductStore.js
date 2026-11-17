@@ -55,6 +55,15 @@ const useProductStore = create(
           catFilters: { ...s.catFilters, [key]: value, page: key === 'page' ? value : 1 },
         })),
 
+      clearCatFilters: () => set((s) => ({
+        catFilters: {
+          ...DEFAULT_CAT_FILTERS,
+          search: '',
+          sortBy: s.catFilters.sortBy, sortOrder: s.catFilters.sortOrder, limit: s.catFilters.limit, page: 1,
+        },
+        selectedCatIds: [],
+      })),
+
       // ── Fetch Products ──────────────────────────────────────
       fetchProducts: async (overrides = {}) => {
         const filters = { ...get().filters, ...overrides };

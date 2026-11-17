@@ -25,6 +25,11 @@ const LIMIT_OPTIONS = [
   { value: 10, label: '10 / page' },
   { value: 20, label: '20 / page' },
   { value: 50, label: '50 / page' },
+  { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
 ];
 
 const formatMoney = (amount, currency = 'NGN') => {
@@ -56,6 +61,7 @@ const CustomerPortalLinks = () => {
     error,
     fetchLinks,
     setFilter,
+    clearFilters,
     createCustomerPortalLink,
     sendCustomerPortalLink,
     revokeCustomerPortalLink,
@@ -68,6 +74,8 @@ const CustomerPortalLinks = () => {
 
   const submitSearch = useCallback(() => setFilter('search', searchInput.trim()), [searchInput, setFilter]);
   const clearSearch = () => { setSearchInput(''); setFilter('search', ''); };
+  const hasActiveFilters = Boolean(filters.search || filters.status || filters.from || filters.to);
+  const handleClearFilters = () => { setSearchInput(''); clearFilters(); };
 
   const copyFreshPortalLink = async (link) => {
     setActionLoading(true);
@@ -159,6 +167,9 @@ const CustomerPortalLinks = () => {
             <DatePicker value={filters.from} onChange={(value) => setFilter('from', value)} placeholder="From date" />
             <DatePicker value={filters.to} onChange={(value) => setFilter('to', value)} placeholder="To date" />
             <SelectInput options={LIMIT_OPTIONS} value={filters.limit} onChange={(value) => setFilter('limit', Number(value))} />
+            <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all customer portal filters">
+              <i className="fas fa-filter-circle-xmark" /> Clear Filters
+            </button>
             <button className="cportal-export" type="button" disabled={!links.length} onClick={downloadLinksExcel}>
               <i className="fas fa-file-excel" /> Export
             </button>

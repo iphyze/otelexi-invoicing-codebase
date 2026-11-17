@@ -5,7 +5,7 @@ import userService from '../services/userService';
 
 const DEFAULT_FILTERS = {
   search: '', role: '',
-  sortBy: 'id', sortOrder: 'DESC', page: 1, limit: 15,
+  sortBy: 'id', sortOrder: 'DESC', page: 1, limit: 20,
 };
 
 const useUserStore = create(
@@ -21,6 +21,17 @@ const useUserStore = create(
           filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 },
         })),
       resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+      clearListFilters: () => set((state) => ({
+        filters: {
+          ...state.filters,
+          search: '',
+          role: '',
+          page: 1,
+          limit: [10, 20, 50, 100, 200, 300, 400, 500].includes(Number(state.filters.limit))
+            ? Number(state.filters.limit)
+            : 20,
+        },
+      })),
 
       fetchUsers: async (overrides = {}) => {
         const filters = { ...get().filters, ...overrides };

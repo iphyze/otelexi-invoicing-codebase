@@ -20,6 +20,7 @@ const ACTION_GROUPS = [
   { value: 'user.', label: 'User Administration' },
 ];
 const INITIAL_FILTERS = { search: '', action: '', model_type: '', user_id: '', from: '', to: '', page: 1, limit: 20 };
+const LIMIT_OPTIONS = [10, 20, 50, 100, 200, 300, 400, 500].map((value) => ({ value, label: `${value} / page` }));
 
 const Stat = ({ label, value, icon, tone = '' }) => (
   <div className={`audit-stat ${tone}`}>
@@ -66,8 +67,23 @@ const AuditLogs = () => {
 
   const userOptions = [{ value: '', label: 'All users' }, ...(facets.users || []).map((user) => ({ value: user.id, label: `${user.name} — ${user.email}` }))];
   const modelOptions = [{ value: '', label: 'All records' }, ...(facets.models || []).map((model) => ({ value: model, label: model }))];
-  const pages = useMemo(() => Array.from({ length: meta?.total_pages || 1 }, (_, index) => index + 1), [meta]);
+  const pages = useMemo(() => {
+    const totalPages = Number(meta?.total_pages || 1);
+    const current = Number(filters.page || 1);
+    const start = Math.max(1, current - 2);
+    const end = Math.min(totalPages, current + 2);
+    return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
+  }, [meta, filters.page]);
   const policy = overview?.role_policy || {};
+  const hasActiveFilters = Boolean(filters.search || filters.action || filters.model_type || filters.user_id || filters.from || filters.to);
+
+  const handleClearFilters = () => {
+    setSearchInput('');
+    setFilters((current) => ({
+      ...INITIAL_FILTERS,
+      limit: [10, 20, 50, 100, 200, 300, 400, 500].includes(Number(current.limit)) ? Number(current.limit) : 20,
+    }));
+  };
 
   return (
     <div className={`main-container theme-${theme}`}>
@@ -106,6 +122,15 @@ const AuditLogs = () => {
                 <SelectInput options={userOptions} value={filters.user_id} onChange={(value) => setFilters((current) => ({ ...current, user_id: value, page: 1 }))} clearable />
                 <DatePicker value={filters.from} onChange={(value) => setFilters((current) => ({ ...current, from: value, page: 1 }))} placeholder="From date" />
                 <DatePicker value={filters.to} onChange={(value) => setFilters((current) => ({ ...current, to: value, page: 1 }))} placeholder="To date" />
+                <SelectInput
+                  options={LIMIT_OPTIONS}
+                  value={filters.limit}
+                  onChange={(value) => setFilters((current) => ({ ...current, limit: Number(value), page: 1 }))}
+                  className="audit-limit-select"
+                />
+                <button className="list-clear-filters-btn" type="button" onClick={handleClearFilters} disabled={!hasActiveFilters} title="Clear audit filters">
+                  <i className="fas fa-filter-circle-xmark" /> Clear Filters
+                </button>
               </div>
 
               <div className="audit-list">
@@ -123,7 +148,15 @@ const AuditLogs = () => {
                     </motion.article>
                   ))}
               </div>
-              {meta && meta.total_pages > 1 && <div className="audit-pagination">{pages.map((page) => <button key={page} className={page === filters.page ? 'active' : ''} type="button" onClick={() => setFilters((current) => ({ ...current, page }))}>{page}</button>)}</div>}
+              {meta && meta.total_pages > 1 && (
+                <div className="audit-pagination">
+                  <button type="button" disabled={filters.page <= 1} onClick={() => setFilters((current) => ({ ...current, page: 1 }))}><i className="fas fa-angles-left" /></button>
+                  <button type="button" disabled={filters.page <= 1} onClick={() => setFilters((current) => ({ ...current, page: current.page - 1 }))}><i className="fas fa-chevron-left" /></button>
+                  {pages.map((page) => <button key={page} className={page === filters.page ? 'active' : ''} type="button" onClick={() => setFilters((current) => ({ ...current, page }))}>{page}</button>)}
+                  <button type="button" disabled={filters.page >= meta.total_pages} onClick={() => setFilters((current) => ({ ...current, page: current.page + 1 }))}><i className="fas fa-chevron-right" /></button>
+                  <button type="button" disabled={filters.page >= meta.total_pages} onClick={() => setFilters((current) => ({ ...current, page: meta.total_pages }))}><i className="fas fa-angles-right" /></button>
+                </div>
+              )}
             </section>
 
             <aside className="audit-sidebar">

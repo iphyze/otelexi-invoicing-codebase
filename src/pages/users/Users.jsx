@@ -38,6 +38,11 @@ const LIMIT_OPTS = [
   { value: 10, label: '10 / page' },
   { value: 20, label: '20 / page' },
   { value: 50, label: '50 / page' },
+  { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
 ];
 
 const SkeletonRow = () => (
@@ -54,7 +59,7 @@ const Users = () => {
 
   const {
     users, meta, filters, loading, error, selectedIds,
-    fetchUsers, setFilter, toggleSelect, toggleSelectAll, clearSelection,
+    fetchUsers, setFilter, clearListFilters, toggleSelect, toggleSelectAll, clearSelection,
     deleteUsers, deactivateUsers,
   } = useUserStore();
 
@@ -74,8 +79,20 @@ const Users = () => {
 
   useEffect(() => { fetchUsers(); }, [filters]);
 
-  const submitSearch = useCallback(() => setFilter('search', searchInput.trim()), [searchInput]);
+  useEffect(() => {
+    if (!LIMIT_OPTS.some((option) => option.value === Number(filters.limit))) {
+      setFilter('limit', 20);
+    }
+  }, [filters.limit, setFilter]);
+
+  const submitSearch = useCallback(() => setFilter('search', searchInput.trim()), [searchInput, setFilter]);
   const clearSearch  = () => { setSearchInput(''); setFilter('search', ''); };
+  const handleClearFilters = () => {
+    setSearchInput('');
+    clearSelection();
+    clearListFilters();
+  };
+  const hasActiveFilters = Boolean(filters.search || filters.role);
 
   const handleConfirm = async () => {
     setActionLoading(true);
@@ -144,6 +161,9 @@ const Users = () => {
                 <button className="use-search-go" onClick={submitSearch} type="button"><i className="fas fa-arrow-right" /></button>
               </div>
               <SelectInput options={ROLE_OPTS} value={filters.role} onChange={(v) => setFilter('role', v)} className="use-filter-sel" clearable />
+              <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear user filters">
+                <i className="fas fa-filter-circle-xmark" /> Clear Filters
+              </button>
             </div>
             <div className="use-toolbar-right">
               <SelectInput options={LIMIT_OPTS} value={filters.limit} onChange={(v) => setFilter('limit', Number(v))} className="use-filter-sel" />

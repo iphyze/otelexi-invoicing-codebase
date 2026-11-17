@@ -12,6 +12,7 @@ import './ClientTable.css';
 import { getPaymentTermLabel } from '../../utils/paymentTerms';
 
 const STATUS_OPTS = [
+  { value: '', label: 'All Statuses' },
   { value: 'active', label: 'Active', icon: 'fa-circle-check' },
   { value: 'inactive', label: 'Inactive', icon: 'fa-circle-xmark' },
 ];
@@ -26,9 +27,14 @@ const SORT_OPTS = [
   { value: 'city', label: 'City' },
 ];
 const LIMIT_OPTS = [
-  { value: 10, label: '10 / page' },
-  { value: 20, label: '20 / page' },
-  { value: 50, label: '50 / page' },
+  { value: 10,  label: '10 / page' },
+  { value: 20,  label: '20 / page' },
+  { value: 50,  label: '50 / page' },
+  { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
 ];
 
 const StatusBadge = ({ active }) => (
@@ -71,7 +77,7 @@ const ClientTable = () => {
 
   const {
     clients, meta, filters, loading, error,
-    selectedIds, fetchClients, setFilter,
+    selectedIds, fetchClients, setFilter, clearFilters,
     toggleSelect, toggleSelectAll, clearSelection,
     deleteClients, deactivateClients, reactivateClients,
     downloadClientsExcel,
@@ -93,6 +99,13 @@ const ClientTable = () => {
     setSearchInput('');
     setFilter('search', '');
   };
+
+  const handleClearFilters = () => {
+    setSearchInput('');
+    clearFilters();
+  };
+
+  const hasActiveFilters = Boolean(filters.search || filters.status || filters.currency);
 
   // Fetch whenever filters change
   useEffect(() => { fetchClients(); }, [filters]);
@@ -163,6 +176,9 @@ const ClientTable = () => {
 
           <SelectInput options={STATUS_OPTS} value={filters.status} onChange={(v) => setFilter('status', v)} className="ct-filter-select" />
           <SelectInput options={CURRENCY_OPTS} value={filters.currency} onChange={(v) => setFilter('currency', v)} className="ct-filter-select" clearable />
+          <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all client filters">
+            <i className="fas fa-filter-circle-xmark" /> Clear Filters
+          </button>
         </div>
 
         <div className="ct-toolbar-right">
@@ -195,12 +211,12 @@ const ClientTable = () => {
                 onClick={() => setConfirm({ open: true, type: 'reactivate', ids: selectedIds })} type="button">
                 <i className="fas fa-user-check" /> Reactivate
               </button>
-            ) : (
+            ) : filters.status === 'active' ? (
               <button className="ct-bulk-btn warning"
                 onClick={() => setConfirm({ open: true, type: 'deactivate', ids: selectedIds })} type="button">
                 <i className="fas fa-user-slash" /> Deactivate
               </button>
-            )}
+            ) : null}
             {canDeleteClients && <button className="ct-bulk-btn danger"
               onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
               <i className="fas fa-trash" /> Delete

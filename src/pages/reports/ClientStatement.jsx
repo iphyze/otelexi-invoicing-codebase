@@ -118,6 +118,18 @@ const ClientStatement = () => {
     setStatement(null);
   };
 
+  const clearFilters = () => {
+    setFilters({
+      client_id: '',
+      from: monthStartIso(),
+      to: todayIso(),
+      currency: 'NGN',
+    });
+    setKnownCurrencies([]);
+    setErrors({});
+    setStatement(null);
+  };
+
   const handleClientChange = (clientId) => {
     const client = clients.find((item) => String(item.id) === String(clientId));
     const preferredCurrency = String(client?.currency || 'NGN').toUpperCase();
@@ -340,6 +352,10 @@ const ClientStatement = () => {
               </div>
             </div>
           )}
+
+          <button className="list-clear-filters-btn" onClick={clearFilters} type="button" disabled={loading || clientsLoading}>
+            <i className="fas fa-filter-circle-xmark" /> Clear Filters
+          </button>
 
           <button className="rpt-run-btn" onClick={loadStatement} disabled={loading || clientsLoading} type="button">
             {loading

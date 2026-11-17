@@ -31,6 +31,11 @@ const LIMIT_OPTS = [
   { value: 10, label: '10 / page' },
   { value: 20, label: '20 / page' },
   { value: 50, label: '50 / page' },
+  { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
 ];
 const METHOD_ICONS = {
   bank_transfer: 'fa-building-columns',
@@ -62,7 +67,7 @@ const Payments = () => {
   const { user } = useAuthStore();
   const isSuperAdmin = user?.role === 'super_admin';
 
-  const { payments, meta, filters, loading, error, fetchPayments, setFilter, deletePayment, downloadPaymentsExcel } = usePaymentStore();
+  const { payments, meta, filters, loading, error, fetchPayments, setFilter, clearFilters, deletePayment, downloadPaymentsExcel } = usePaymentStore();
 
   const [nav, setNav] = useState(false);
   const [confirm, setConfirm] = useState({ open: false, id: null, amount: null });
@@ -75,6 +80,8 @@ const Payments = () => {
 
   const submitSearch = useCallback(() => setFilter('search', searchInput.trim()), [searchInput]);
   const clearSearch  = () => { setSearchInput(''); setFilter('search', ''); };
+  const hasActiveFilters = Boolean(filters.search || filters.invoice_id || filters.client_id || filters.payment_method || filters.from || filters.to);
+  const handleClearFilters = () => { setSearchInput(''); clearFilters(); };
 
   const handleReverse = async () => {
     setActionLoading(true);
@@ -128,6 +135,9 @@ const Payments = () => {
             <div className="pmt-toolbar-right">
               <SelectInput options={SORT_OPTS}  value={filters.sortBy} onChange={(v) => setFilter('sortBy', v)} className="pmt-filter-sel" />
               <SelectInput options={LIMIT_OPTS} value={filters.limit}  onChange={(v) => setFilter('limit', Number(v))} className="pmt-filter-sel" />
+              <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all payment filters">
+                <i className="fas fa-filter-circle-xmark" /> Clear Filters
+              </button>
               <button className="pmt-btn-dl" onClick={downloadPaymentsExcel} type="button" disabled={!payments.length} title="Export">
                 <i className="fas fa-file-excel" /> Export
               </button>

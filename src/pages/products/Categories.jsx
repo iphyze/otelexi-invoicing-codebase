@@ -18,9 +18,14 @@ const SORT_OPTS = [
 ];
 
 const LIMIT_OPTS = [
-  { value: 10, label: '10 / page' },
-  { value: 20, label: '20 / page' },
-  { value: 50, label: '50 / page' },
+  { value: 10,  label: '10 / page' },
+  { value: 20,  label: '20 / page' },
+  { value: 50,  label: '50 / page' },
+  { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
 ];
 
 // ── Skeleton ─────────────────────────────────────────────────────
@@ -57,7 +62,7 @@ const Categories = () => {
 
   const {
     categories, categoriesMeta, catFilters, catsLoading, catsError,
-    selectedCatIds, fetchCategories, setCatFilter,
+    selectedCatIds, fetchCategories, setCatFilter, clearCatFilters,
     toggleSelectCat, toggleSelectAllCats, clearCatSelection,
     deleteCategories,
   } = useProductStore();
@@ -76,6 +81,13 @@ const Categories = () => {
     setSearchInput('');
     setCatFilter('search', '');
   };
+
+  const handleClearFilters = () => {
+    setSearchInput('');
+    clearCatFilters();
+  };
+
+  const hasActiveFilters = Boolean(catFilters.search);
 
   useEffect(() => { fetchCategories(); }, [catFilters]);
   useEffect(() => { document.title = 'Otelex | Product Categories'; }, []);
@@ -146,6 +158,9 @@ const Categories = () => {
                     <i className="fas fa-arrow-right" />
                   </button>
                 </div>
+                <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear category filters">
+                  <i className="fas fa-filter-circle-xmark" /> Clear Filters
+                </button>
               </div>
 
               <div className="cat-toolbar-right">

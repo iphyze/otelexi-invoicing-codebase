@@ -34,6 +34,11 @@ const LIMIT_OPTIONS = [
   { value: 10, label: '10 / page' },
   { value: 20, label: '20 / page' },
   { value: 50, label: '50 / page' },
+  { value: 100, label: '100 / page' },
+  { value: 200, label: '200 / page' },
+  { value: 300, label: '300 / page' },
+  { value: 400, label: '400 / page' },
+  { value: 500, label: '500 / page' },
 ];
 
 const providerIcon = { manual: 'fa-building-columns', paystack: 'fa-shield-halved' };
@@ -58,7 +63,7 @@ const PaymentLinks = () => {
 
   const {
     paymentLinks, paymentLinksMeta, paymentLinkFilters, paymentLinksLoading, paymentLinksError,
-    fetchPaymentLinks, setPaymentLinkFilter, sendPaymentLink, cancelPaymentLink, verifyPaymentLink,
+    fetchPaymentLinks, setPaymentLinkFilter, clearPaymentLinkFilters, sendPaymentLink, cancelPaymentLink, verifyPaymentLink,
     downloadPaymentLinksExcel,
   } = usePaymentStore();
 
@@ -68,6 +73,8 @@ const PaymentLinks = () => {
 
   const submitSearch = useCallback(() => setPaymentLinkFilter('search', searchInput.trim()), [searchInput, setPaymentLinkFilter]);
   const clearSearch = () => { setSearchInput(''); setPaymentLinkFilter('search', ''); };
+  const hasActiveFilters = Boolean(paymentLinkFilters.search || paymentLinkFilters.invoice_id || paymentLinkFilters.client_id || paymentLinkFilters.provider || paymentLinkFilters.status || paymentLinkFilters.from || paymentLinkFilters.to);
+  const handleClearFilters = () => { setSearchInput(''); clearPaymentLinkFilters(); };
 
   const copyText = async (value, label = 'Copied') => {
     try {
@@ -147,6 +154,9 @@ const PaymentLinks = () => {
             <DatePicker value={paymentLinkFilters.from} onChange={(value) => setPaymentLinkFilter('from', value)} placeholder="From date" />
             <DatePicker value={paymentLinkFilters.to} onChange={(value) => setPaymentLinkFilter('to', value)} placeholder="To date" />
             <SelectInput options={LIMIT_OPTIONS} value={paymentLinkFilters.limit} onChange={(value) => setPaymentLinkFilter('limit', Number(value))} />
+            <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all payment request filters">
+              <i className="fas fa-filter-circle-xmark" /> Clear Filters
+            </button>
             <button className="plink-export" type="button" disabled={!paymentLinks.length} onClick={downloadPaymentLinksExcel}>
               <i className="fas fa-file-excel" /> Export
             </button>
