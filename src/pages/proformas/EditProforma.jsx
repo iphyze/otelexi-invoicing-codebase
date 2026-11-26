@@ -1,3 +1,5 @@
+import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
+import PermissionGate from '../../components/PermissionGate';
 // pages/proformas/EditProforma.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -91,6 +93,8 @@ const EditProforma = () => {
         discount_type:  p.discount_type,
         discount_value: p.discount_value,
         notes:          p.notes || '',
+        saved_bank_details: p.bank_details,
+        bank_account_id: undefined,
       });
       setItems(p.items.length > 0 ? p.items.map(apiItemToLocal) : [{ ...EMPTY_ITEM }]);
     } catch (err) {
@@ -129,6 +133,7 @@ const EditProforma = () => {
         discount_type:  form.discount_type,
         discount_value: Number(form.discount_value) || 0,
         notes:          form.notes || null,
+        bank_account_id: form.bank_account_id,
         items: items.map((item, idx) => ({
           product_id:     item.product_id || null,
           description:    item.description,
@@ -223,7 +228,7 @@ const EditProforma = () => {
                       <i className="fas fa-xmark" />
                     </button>
                   )}
-                  <button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)}><i className="fas fa-plus" /> New</button>
+                  <PermissionGate permission="clients.create"><button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)}><i className="fas fa-plus" /> New</button></PermissionGate>
                 </div>
                 {errors.client_id && <span className="qf-error"><i className="fas fa-circle-exclamation" /> {errors.client_id}</span>}
               </div>
@@ -238,7 +243,7 @@ const EditProforma = () => {
                 </div>
               </div>
 
-              <div className="qf-grid-2">
+              <div className="qf-grid-2 qf-currency-row">
                 <div className="qf-field">
                   <label className="qf-label">Currency</label>
                   <SelectInput options={CURRENCY_OPTS} value={form.currency} onChange={(v) => setField('currency', v)} />
@@ -254,10 +259,13 @@ const EditProforma = () => {
                 )}
               </div>
 
+
               <div className="qf-field">
                 <label className="qf-label">Notes <span className="qf-hint">Optional</span></label>
                 <textarea className={`qf-input qf-textarea theme-${theme}`} placeholder="Any notes or terms..." rows={3} value={form.notes} onChange={(e) => setField('notes', e.target.value)} />
               </div>
+
+              <DocumentBankSelector value={form.bank_account_id} onChange={(v) => setField('bank_account_id', v)} editing savedBank={form.saved_bank_details} />
             </div>
 
             <div className={`qf-card theme-${theme}`}>

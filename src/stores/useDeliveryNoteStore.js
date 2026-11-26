@@ -1,5 +1,6 @@
 // stores/useDeliveryNoteStore.js
 import { create } from 'zustand';
+import { scopedBusinessState, assertCurrentAccess } from '../permissions/accessEpoch';
 import { persist } from 'zustand/middleware';
 import deliveryNoteService from '../services/deliveryNoteService';
 import fetchAllPaginated from '../utils/fetchAllPaginated';
@@ -27,7 +28,7 @@ const INITIAL_STATS = {
 
 const useDeliveryNoteStore = create(
   persist(
-    (set, get) => ({
+    scopedBusinessState((set, get, _store, epoch) => ({
       // ── List ───────────────────────────────────────────────────
       deliveryNotes: [],
       meta: null,
@@ -151,9 +152,10 @@ const useDeliveryNoteStore = create(
         }));
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Delivery Notes');
+        assertCurrentAccess(epoch);
         XLSX.writeFile(workbook, 'Otelex_Delivery_Notes.xlsx');
       },
-    }),
+    })),
     { name: 'delivery-note-store', partialize: (state) => ({ filters: state.filters }) }
   )
 );

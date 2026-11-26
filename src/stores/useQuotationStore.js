@@ -1,5 +1,6 @@
 // stores/useQuotationStore.js
 import { create } from 'zustand';
+import { scopedBusinessState, assertCurrentAccess } from '../permissions/accessEpoch';
 import { persist } from 'zustand/middleware';
 import quotationService from '../services/quotationService';
 import { sendDocumentWithPdf } from '../utils/documentEmail';
@@ -13,7 +14,7 @@ const DEFAULT_FILTERS = {
 
 const useQuotationStore = create(
   persist(
-    (set, get) => ({
+    scopedBusinessState((set, get, _store, epoch) => ({
       // ── List state ─────────────────────────────────────────────
       quotations: [], meta: null, filters: { ...DEFAULT_FILTERS },
       loading: false, error: null,
@@ -31,8 +32,9 @@ const useQuotationStore = create(
       setFilter: (key, value) =>
         set((s) => ({
           filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 },
+          selectedIds: [],
         })),
-      resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+      resetFilters: () => set({ filters: { ...DEFAULT_FILTERS }, selectedIds: [] }),
 
       clearFilters: () => set((s) => ({
         filters: {
@@ -101,7 +103,7 @@ const useQuotationStore = create(
       },
       deleteQuotations: async (ids) => {
         await quotationService.deleteQuotations(ids);
-        set({ selectedIds: [] });
+        set({ selectedIds: [], selectedQuotation: null });
         get().fetchQuotations();
       },
 
@@ -125,8 +127,8 @@ const useQuotationStore = create(
         get().refreshAfterAction(id);
         return res.data;
       },
-      reopenQuotation: async (id) => {
-        const res = await quotationService.reopenQuotation(id);
+      reopenQuotation: async (id, data) => {
+        const res = await quotationService.reopenQuotation(id, data);
         get().refreshAfterAction(id);
         return res.data;
       },
@@ -157,7 +159,7 @@ const useQuotationStore = create(
             : [...s.selectedIds, id],
         })),
       toggleSelectAll: (ids) =>
-        set((s) => ({ selectedIds: s.selectedIds.length === ids.length ? [] : [...ids] })),
+        set((s) => ({ selectedIds: ids.length > 0 && ids.every(id => s.selectedIds.includes(id)) ? [] : [...ids] })),
       clearSelection: () => set({ selectedIds: [] }),
 
       // ── Excel export ───────────────────────────────────────────
@@ -186,9 +188,10 @@ const useQuotationStore = create(
         }));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Quotations');
+        assertCurrentAccess(epoch);
         XLSX.writeFile(wb, 'Otelex_Quotations.xlsx');
       },
-    }),
+    })),
     {
       name: 'quotation-store',
       partialize: (s) => ({ filters: s.filters }),

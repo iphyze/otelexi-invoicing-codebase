@@ -2,6 +2,8 @@
 import api from './api';
 
 const settingsService = {
+  createBankAccount: (data) => api.post('/settings/bank-accounts', data),
+  getBankAccounts: () => api.get('/settings', { params: { bank_accounts_only: 1 } }),
   getSettings:  ()       => api.get('/settings'),
   updateSettings: (data) => api.put('/settings/update', data),
   uploadLogo:   (file)   => {

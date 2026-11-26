@@ -1,5 +1,6 @@
 // stores/usePaymentStore.js
 import { create } from 'zustand';
+import { scopedBusinessState, assertCurrentAccess } from '../permissions/accessEpoch';
 import { persist } from 'zustand/middleware';
 import paymentService from '../services/paymentService';
 import fetchAllPaginated from '../utils/fetchAllPaginated';
@@ -17,7 +18,7 @@ const DEFAULT_LINK_FILTERS = {
 
 const usePaymentStore = create(
   persist(
-    (set, get) => ({
+    scopedBusinessState((set, get, _store, epoch) => ({
       payments: [], meta: null, filters: { ...DEFAULT_FILTERS },
       loading: false, error: null,
       selectedPayment: null, singleLoading: false,
@@ -166,6 +167,7 @@ const usePaymentStore = create(
         }));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Payments');
+        assertCurrentAccess(epoch);
         XLSX.writeFile(wb, 'Otelex_Payments.xlsx');
       },
 
@@ -192,9 +194,10 @@ const usePaymentStore = create(
         }));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Payment Requests');
+        assertCurrentAccess(epoch);
         XLSX.writeFile(wb, 'Otelex_Payment_Requests.xlsx');
       },
-    }),
+    })),
     { name: 'payment-store', partialize: (s) => ({ filters: s.filters, paymentLinkFilters: s.paymentLinkFilters }) }
   )
 );

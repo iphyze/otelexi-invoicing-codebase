@@ -1,5 +1,6 @@
 // stores/useUserStore.js
 import { create } from 'zustand';
+import { scopedBusinessState } from '../permissions/accessEpoch';
 import { persist } from 'zustand/middleware';
 import userService from '../services/userService';
 
@@ -10,7 +11,7 @@ const DEFAULT_FILTERS = {
 
 const useUserStore = create(
   persist(
-    (set, get) => ({
+    scopedBusinessState((set, get) => ({
       users: [], meta: null, filters: { ...DEFAULT_FILTERS },
       loading: false, error: null,
       selectedUser: null, singleLoading: false,
@@ -93,7 +94,7 @@ const useUserStore = create(
       toggleSelectAll: (ids) =>
         set((s) => ({ selectedIds: s.selectedIds.length === ids.length ? [] : [...ids] })),
       clearSelection: () => set({ selectedIds: [] }),
-    }),
+    })),
     { name: 'user-store', partialize: (s) => ({ filters: s.filters }) }
   )
 );

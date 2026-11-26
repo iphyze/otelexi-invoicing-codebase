@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 // pages/products/SingleProduct.jsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -224,20 +225,20 @@ const SingleProduct = () => {
                 </div>
 
                 <div className="sp-hero-actions">
-                  <button className="sp-action-btn primary" onClick={() => setEditOpen(true)} type="button">
+                  <PermissionGate permission="products.update"><button className="sp-action-btn primary" onClick={() => setEditOpen(true)} type="button">
                     <i className="fas fa-pen" /> Edit
-                  </button>
+                  </button></PermissionGate>
                   <div className="sp-action-sep" />
                   {product.is_active === 1 && (
-                    <button className="sp-action-btn warning"
+                    <PermissionGate permission="products.deactivate"><button className="sp-action-btn warning"
                       onClick={() => setConfirm({ open: true, type: 'deactivate' })} type="button">
                       <i className="fas fa-toggle-off" /> Deactivate
-                    </button>
+                    </button></PermissionGate>
                   )}
-                  <button className="sp-action-btn danger"
+                  <PermissionGate permission="products.delete"><button className="sp-action-btn danger"
                     onClick={() => setConfirm({ open: true, type: 'delete' })} type="button">
                     <i className="fas fa-trash" /> Delete
-                  </button>
+                  </button></PermissionGate>
                 </div>
               </motion.div>
 

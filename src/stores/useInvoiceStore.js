@@ -1,5 +1,6 @@
 // stores/useInvoiceStore.js
 import { create } from 'zustand';
+import { scopedBusinessState, assertCurrentAccess } from '../permissions/accessEpoch';
 import { persist } from 'zustand/middleware';
 import invoiceService from '../services/invoiceService';
 import { getPaymentTermLabel } from '../utils/paymentTerms';
@@ -13,7 +14,7 @@ const DEFAULT_FILTERS = {
 
 const useInvoiceStore = create(
   persist(
-    (set, get) => ({
+    scopedBusinessState((set, get, _store, epoch) => ({
       // ── List ───────────────────────────────────────────────────
       invoices: [], meta: null, filters: { ...DEFAULT_FILTERS },
       loading: false, error: null,
@@ -31,8 +32,9 @@ const useInvoiceStore = create(
       setFilter: (key, value) =>
         set((s) => ({
           filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 },
+          selectedIds: [],
         })),
-      resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+      resetFilters: () => set({ filters: { ...DEFAULT_FILTERS }, selectedIds: [] }),
 
       clearFilters: () => set((s) => ({
         filters: {
@@ -99,7 +101,7 @@ const useInvoiceStore = create(
       },
       deleteInvoices: async (ids) => {
         await invoiceService.deleteInvoices(ids);
-        set({ selectedIds: [] });
+        set({ selectedIds: [], selectedInvoice: null });
         get().fetchInvoices();
       },
 
@@ -153,7 +155,7 @@ const useInvoiceStore = create(
             : [...s.selectedIds, id],
         })),
       toggleSelectAll: (ids) =>
-        set((s) => ({ selectedIds: s.selectedIds.length === ids.length ? [] : [...ids] })),
+        set((s) => ({ selectedIds: ids.length > 0 && ids.every(id => s.selectedIds.includes(id)) ? [] : [...ids] })),
       clearSelection: () => set({ selectedIds: [] }),
 
       // ── Excel export ───────────────────────────────────────────
@@ -188,9 +190,10 @@ const useInvoiceStore = create(
         }));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Invoices');
+        assertCurrentAccess(epoch);
         XLSX.writeFile(wb, 'Otelex_Invoices.xlsx');
       },
-    }),
+    })),
     { name: 'invoice-store', partialize: (s) => ({ filters: s.filters }) }
   )
 );

@@ -1,3 +1,5 @@
+import PermissionGate from '../../components/PermissionGate';
+import { usePermissions } from '../../permissions/usePermissions';
 // pages/invoices/Payments.jsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +10,6 @@ import PageNav from '../../components/PageNav';
 import useThemeStore from '../../stores/useThemeStore';
 import usePaymentStore from '../../stores/usePaymentStore';
 import useToastStore from '../../stores/useToastStore';
-import useAuthStore from '../../stores/useAuthStore';
 import SelectInput from '../../components/SelectInput';
 import DatePicker from '../../components/DatePicker';
 import ConfirmModal from '../../components/modals/ConfirmModal';
@@ -64,8 +65,8 @@ const Payments = () => {
   const { theme } = useThemeStore();
   const navigate  = useNavigate();
   const { showToast } = useToastStore();
-  const { user } = useAuthStore();
-  const isSuperAdmin = user?.role === 'super_admin';
+  const { can } = usePermissions();
+  const canReversePayment = can('payments.reverse');
 
   const { payments, meta, filters, loading, error, fetchPayments, setFilter, clearFilters, deletePayment, downloadPaymentsExcel } = usePaymentStore();
 
@@ -138,9 +139,9 @@ const Payments = () => {
               <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all payment filters">
                 <i className="fas fa-filter-circle-xmark" /> Clear Filters
               </button>
-              <button className="pmt-btn-dl" onClick={downloadPaymentsExcel} type="button" disabled={!payments.length} title="Export">
+              <PermissionGate permission="payments.export"><button className="pmt-btn-dl" onClick={downloadPaymentsExcel} type="button" disabled={!payments.length} title="Export">
                 <i className="fas fa-file-excel" /> Export
-              </button>
+              </button></PermissionGate>
             </div>
           </div>
 
@@ -159,15 +160,15 @@ const Payments = () => {
                   }}>Amount <i className={`fas fa-sort${filters.sortBy === 'amount' ? (filters.sortOrder === 'ASC' ? '-up' : '-down') : ''} pmt-sort-icon`} /></th>
                   <th className="pmt-th">Invoice Status</th>
                   <th className="pmt-th">Recorded By</th>
-                  {isSuperAdmin && <th className="pmt-th pmt-th-actions">Actions</th>}
+                  {canReversePayment && <th className="pmt-th pmt-th-actions">Actions</th>}
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
-                  [...Array(5)].map((_, i) => <SkeletonRow key={i} columns={isSuperAdmin ? 8 : 7} />)
+                  [...Array(5)].map((_, i) => <SkeletonRow key={i} columns={canReversePayment ? 8 : 7} />)
                 ) : error || !payments.length ? (
                   <tr>
-                    <td colSpan={isSuperAdmin ? 8 : 7} style={{ padding: 0, border: 'none' }}>
+                    <td colSpan={canReversePayment ? 8 : 7} style={{ padding: 0, border: 'none' }}>
                       <div className={`pmt-empty theme-${theme}`}>
                         <div className={`pmt-empty-icon ${error ? 'error-icon' : ''}`}>
                           <i className={`fas ${error ? 'fa-triangle-exclamation' : 'fa-money-bill-slash'}`} />
@@ -186,9 +187,9 @@ const Payments = () => {
                         <span className="pmt-date">{new Date(pmt.payment_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                       </td>
                       <td>
-                        <button className="pmt-inv-link" onClick={() => navigate(`/invoices/${pmt.invoice_id}`)} type="button">
+                        <PermissionGate permission="invoices.view"><button className="pmt-inv-link" onClick={() => navigate(`/invoices/${pmt.invoice_id}`)} type="button">
                           {pmt.invoice_number}
-                        </button>
+                        </button></PermissionGate>
                         {pmt.reference && <div className="pmt-ref"><i className="fas fa-hashtag" /> {pmt.reference}</div>}
                         {pmt.receipt && <div className="pmt-receipt-ref"><i className="fas fa-receipt" /> {pmt.receipt.receipt_number}</div>}
                       </td>
@@ -209,13 +210,13 @@ const Payments = () => {
                         </span>
                       </td>
                       <td><span className="pmt-by">{pmt.recorded_by_name}</span></td>
-                      {isSuperAdmin && (
+                      {canReversePayment && (
                         <td>
-                          <button className="pmt-action-btn reverse" title="Reverse payment"
+                          <PermissionGate permission="payments.reverse"><button className="pmt-action-btn reverse" title="Reverse payment"
                             onClick={() => setConfirm({ open: true, id: pmt.id, amount: fmt(pmt.amount, pmt.currency) })}
                             type="button">
                             <i className="fas fa-rotate-left" />
-                          </button>
+                          </button></PermissionGate>
                         </td>
                       )}
                     </motion.tr>

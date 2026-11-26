@@ -40,11 +40,7 @@ const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
   const items = doc.items || [];
 
   // Settings fallback
-  const bank = {
-    name: settings?.bank_name || 'ABC Bank Limited',
-    accName: settings?.account_name || 'OTELEX LTD',
-    accNum: settings?.account_number || 'XXXXXXXXXXX',
-  };
+  const bank = doc.bank_details;
 
   const company = {
     name: settings?.company_name || 'OTELEX LTD',
@@ -181,19 +177,22 @@ const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
           {/* Bottom Split */}
           <View style={S.bottomSection}>
             <View style={S.bankBox}>
+              {bank && <>
               <Text style={S.bankHead}>Bank Details</Text>
               <View style={S.bankRow}>
                 <Text style={S.bankLbl}>Account Name:</Text>
-                <Text>{bank.accName}</Text>
+                <Text>{bank.account_name}</Text>
               </View>
               <View style={S.bankRow}>
                 <Text style={S.bankLbl}>Account Number:</Text>
-                <Text>{bank.accNum}</Text>
+                <Text>{bank.account_number}</Text>
               </View>
               <View style={S.bankRow}>
                 <Text style={S.bankLbl}>Bank Name:</Text>
-                <Text>{bank.name}</Text>
+                <Text>{bank.bank_name}</Text>
               </View>
+              {bank.bank_branch && <View style={S.bankRow}><Text style={S.bankLbl}>Branch:</Text><Text>{bank.bank_branch}</Text></View>}
+              </>}
             </View>
 
             <View style={S.totalsBox}>

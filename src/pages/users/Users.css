@@ -117,7 +117,7 @@
 .use-pag-btn:disabled { opacity: 0.25; cursor: not-allowed; }
 
 /* ─── UserModal ─── */
-.um-panel { max-width: 440px !important; }
+.um-panel { width: min(740px, 100%) !important; min-width: 0 !important; max-width: 740px !important; }
 .um-body { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
 .um-field { display: flex; flex-direction: column; gap: 7px; }
 .um-label { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
@@ -136,7 +136,7 @@
 .um-toggle-pw:hover { opacity: 1; }
 
 /* Role grid */
-.um-role-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.um-role-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 480px) { .um-role-grid { grid-template-columns: 1fr; } }
 .um-role-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 8px; border-radius: 10px; border: 1.5px solid; cursor: pointer; text-align: center; font-family: inherit; transition: all 0.15s; }
 .um-role-btn.theme-dark  { border-color: rgba(255,255,255,0.1); color: #94a3b8; background: rgba(255,255,255,0.03); }
@@ -170,3 +170,134 @@
 .um-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 .um-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: umSpin 0.7s linear infinite; display: inline-block; }
 @keyframes umSpin { to { transform: rotate(360deg); } }
+
+/* Batch 2: permission editor, scoped to user drawer */
+/* Shared user editor and permission designer — scoped to these two surfaces. */
+.um-panel, .um-editor-page {
+  --um-brand: var(--accent, #1a56db);
+  --um-perm-accent: #1a56db;
+  --um-perm-border: #dce4f0;
+  --um-perm-muted: #5b6b82;
+  --um-perm-text: #142033;
+  --um-perm-card: #fff;
+  --um-perm-bg: #f7f9fc;
+  --um-perm-checked: #edf3ff;
+  --um-perm-checked-border: #b8cdfa;
+  --um-perm-box-border: #9aaac1;
+  --um-perm-shadow: 0 3px 12px rgba(22, 38, 69, .045);
+  color: var(--um-perm-text);
+}
+.um-panel.theme-dark, .um-editor-page.theme-dark {
+  --um-perm-accent: #9ab9ff;
+  --um-perm-border: #34445d;
+  --um-perm-muted: #a7b6cb;
+  --um-perm-text: #e7eefb;
+  --um-perm-card: #1a2740;
+  --um-perm-bg: #142139;
+  --um-perm-checked: #22395f;
+  --um-perm-checked-border: #476ba7;
+  --um-perm-box-border: #8194af;
+  --um-perm-shadow: 0 3px 12px rgba(0, 0, 0, .12);
+}
+.um-edit-content { min-width: 0; }
+.um-editor-page { max-width: 1580px; margin: 0 auto; min-width: 0; }
+.um-page-intro { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 19px 22px; margin: 18px 0; border: 1px solid var(--um-perm-border); border-radius: 16px; background: var(--um-perm-card); box-shadow: var(--um-perm-shadow); }
+.um-page-identity, .um-section-title, .um-perm-heading-text, .um-perm-module-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.um-page-identity > div, .um-section-title > div, .um-perm-heading-text > div, .um-perm-module-name > div { min-width: 0; }
+.um-page-avatar, .um-section-icon, .um-perm-module-icon { display: grid; place-items: center; flex-shrink: 0; border-radius: 12px; background: var(--um-perm-checked); color: var(--um-perm-accent); }
+.um-page-avatar { width: 52px; height: 52px; font-size: 21px; }
+.um-page-identity h2 { font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
+.um-page-identity p, .um-section-title p { color: var(--um-perm-muted); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.um-back-btn, .um-perm-toolbar button, .um-perm-load-error button, .um-perm-module-title button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--um-perm-border); border-radius: 8px; background: var(--um-perm-card); color: var(--um-perm-accent); padding: 9px 12px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; transition: border-color .15s, background .15s; }
+.um-back-btn:hover:not(:disabled), .um-perm-toolbar button:hover:not(:disabled), .um-perm-module-title button:hover:not(:disabled), .um-perm-load-error button:hover:not(:disabled) { border-color: var(--um-perm-accent); background: var(--um-perm-checked); }
+.um-page-body, .um-account-layout, .um-form-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.um-editor-page .um-account-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); align-items: stretch; }
+.um-editor-page .um-form-section { padding: 20px; background: var(--um-perm-card); border: 1px solid var(--um-perm-border); border-radius: 16px; box-shadow: var(--um-perm-shadow); }
+.um-section-title { padding-bottom: 13px; border-bottom: 1px solid var(--um-perm-border); }
+.um-section-icon { width: 40px; height: 40px; font-size: 17px; }
+.um-section-title h3 { font-size: 15px; margin-bottom: 3px; }
+.um-editor-page .um-role-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.um-panel .um-role-btn, .um-editor-page .um-role-btn { position: relative; min-width: 0; padding: 14px 10px; border: 1px solid var(--um-perm-border); background: var(--um-perm-bg); color: var(--um-perm-text); }
+.um-panel .um-role-btn.is-active, .um-editor-page .um-role-btn.is-active { border-color: var(--um-perm-accent); background: var(--um-perm-checked); color: var(--um-perm-accent); }
+.um-role-btn .um-role-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--um-perm-card); color: var(--um-perm-accent); opacity: 1; }
+.um-role-btn .um-role-selected { position: absolute; right: 7px; top: 7px; font-size: 13px; color: var(--um-perm-accent); }
+.um-role-btn > span:not(.um-role-icon) { color: var(--um-perm-muted); opacity: 1; font-size: 11px; }
+.um-permissions { display: flex; flex-direction: column; gap: 15px; min-width: 0; }
+.um-perm-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.um-perm-heading h4 { font-size: 16px; margin: 0 0 4px; }
+.um-perm-heading p, .um-perm-role-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--um-perm-muted); }
+.um-perm-summary { min-width: 144px; display: grid; gap: 7px; }
+.um-perm-count { font-size: 12px; font-weight: 600; color: var(--um-perm-muted); }
+.um-perm-count strong { color: var(--um-perm-accent); font-size: 18px; font-variant-numeric: tabular-nums; }
+.um-perm-progress { height: 5px; background: var(--um-perm-border); border-radius: 10px; overflow: hidden; }
+.um-perm-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--um-brand); transition: width .2s ease; }
+.um-perm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.um-perm-search { position: relative; flex: 1 1 240px; min-width: 0; }
+.um-perm-search > i { position: absolute; top: 50%; left: 13px; transform: translateY(-50%); color: var(--um-perm-muted); pointer-events: none; }
+.um-perm-search .um-input { padding-left: 36px; border-color: var(--um-perm-border); background: var(--um-perm-bg); }
+.um-perm-toolbar { display: flex; flex-wrap: wrap; gap: 7px; }
+.um-perm-toolbar button { min-height: 38px; }
+.um-perm-results { font-size: 12px; color: var(--um-perm-muted); line-height: 1.5; }
+.um-perm-results span { margin: 0 4px; }
+.um-perm-modules { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; align-items: start; }
+.um-editor-page .um-perm-modules { grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr)); }
+.um-perm-module { min-width: 0; overflow: hidden; border: 1px solid var(--um-perm-border); border-radius: 13px; background: var(--um-perm-card); box-shadow: var(--um-perm-shadow); }
+.um-perm-module-title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 13px; background: var(--um-perm-bg); border-bottom: 1px solid var(--um-perm-border); }
+.um-perm-module-icon { width: 35px; height: 35px; font-size: 15px; border-radius: 9px; }
+.um-perm-module-name { gap: 9px; flex: 1 1 155px; }
+.um-perm-module-name h5 { font-size: 13px; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+.um-perm-module-count { display: block; font-size: 11px; color: var(--um-perm-muted); margin-top: 3px; }
+.um-perm-module-title button { font-size: 11px; padding: 7px 9px; white-space: nowrap; }
+.um-perm-module-body { padding: 13px; }
+.um-perm-standard, .um-perm-extra { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.um-perm-standard { grid-template-columns: repeat(auto-fit, minmax(min(100%, 82px), 1fr)); }
+.um-perm-check { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 8px 9px; border: 1px solid var(--um-perm-border); border-radius: 8px; background: var(--um-perm-bg); color: var(--um-perm-text); font-size: 12px; line-height: 1.4; cursor: pointer; transition: background .15s, border-color .15s; }
+.um-perm-check.is-checked { background: var(--um-perm-checked); border-color: var(--um-perm-checked-border); }
+.um-perm-check:hover:not(.is-disabled) { border-color: var(--um-perm-accent); }
+.um-perm-check-label { min-width: 0; overflow-wrap: anywhere; }
+/* Native input stays keyboard-accessible; visible box is explicitly brand blue. */
+.um-perm-check .um-perm-native { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; opacity: 0; }
+.um-perm-box { width: 18px; height: 18px; flex: 0 0 18px; display: grid; place-items: center; border: 1.5px solid var(--um-perm-box-border); border-radius: 5px; background: var(--um-perm-card); transition: background .15s, border-color .15s; }
+.um-perm-native:checked + .um-perm-box { background: var(--um-brand); border-color: var(--um-brand); }
+.um-perm-native:checked + .um-perm-box::after { content: ''; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.um-perm-native:focus-visible + .um-perm-box { outline: 2px solid var(--um-perm-accent); outline-offset: 3px; }
+.um-perm-check.is-disabled { opacity: .65; cursor: not-allowed; }
+.um-perm-special.has-core { border-top: 1px solid var(--um-perm-border); margin-top: 13px; padding-top: 13px; }
+.um-perm-special-label { display: block; color: var(--um-perm-muted); font-size: 11px; font-weight: 650; margin-bottom: 8px; }
+.um-perm-rollout, .um-perm-load-error { display: flex; align-items: flex-start; gap: 9px; border: 1px solid var(--um-perm-border); background: var(--um-perm-bg); border-radius: 10px; padding: 12px; font-size: 12px; line-height: 1.6; }
+.um-perm-rollout i { color: var(--um-perm-accent); margin-top: 3px; }
+.um-perm-load-error { color: #dc2626; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.theme-dark .um-perm-load-error { color: #fca5a5; }
+.um-perm-empty { margin: 0; color: var(--um-perm-muted); font-size: 12px; }
+.um-perm-no-results, .um-page-loading { padding: 22px; text-align: center; grid-column: 1 / -1; background: var(--um-perm-bg); border: 1px dashed var(--um-perm-border); border-radius: 10px; }
+.um-panel button:disabled, .um-panel input:disabled, .um-editor-page button:disabled, .um-editor-page input:disabled { cursor: not-allowed; }
+.um-permissions button:disabled, .um-role-btn:disabled, .um-back-btn:disabled { opacity: .55; }
+.um-panel .um-footer { flex-shrink: 0; }
+.um-editor-page .um-footer { position: sticky; bottom: 0; z-index: 4; margin-top: 16px; justify-content: flex-end; padding: 13px 18px; background: var(--um-perm-card); border: 1px solid var(--um-perm-border); border-radius: 12px; box-shadow: 0 -4px 20px rgba(15, 23, 42, .07); }
+.um-editor-page .um-footer .um-btn { flex: 0 1 auto; min-width: 124px; padding: 11px 19px; }
+.um-editor-page.theme-dark .um-cancel { color: var(--um-perm-text); border-color: var(--um-perm-border); }
+.um-panel button:focus-visible, .um-editor-page button:focus-visible { outline: 2px solid var(--um-perm-accent); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .um-editor-page .um-form-section { padding: 14px; border-radius: 12px; }
+  .um-page-intro { padding: 14px; }
+  .um-page-avatar { width: 40px; height: 40px; font-size: 17px; }
+  .um-page-identity h2 { font-size: 16px; }
+  .um-perm-standard { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .um-perm-controls { flex-direction: column; align-items: stretch; }
+  .um-perm-search { flex-basis: auto; }
+  .um-editor-page .um-footer .um-btn { flex: 1; min-width: 0; }
+}
+@media (max-width: 480px) {
+  .um-panel .um-body { padding: 16px; }
+  .um-panel .um-role-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .um-panel .um-footer { padding: 12px 16px; }
+  .um-perm-module-body, .um-perm-module-title { padding: 10px; }
+  .um-perm-check { padding: 8px 6px; gap: 6px; }
+}
+@media (forced-colors: active) {
+  .um-perm-check .um-perm-native { position: static; width: 18px; height: 18px; clip-path: none; opacity: 1; flex: 0 0 18px; }
+  .um-perm-box { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .um-perm-progress > span, .um-perm-box, .um-perm-check { transition: none; }
+}

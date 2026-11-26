@@ -1,3 +1,5 @@
+import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
+import PermissionGate from '../../components/PermissionGate';
 // pages/proformas/CreateProforma.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -93,6 +95,7 @@ const CreateProforma = () => {
         discount_type:  form.discount_type,
         discount_value: Number(form.discount_value) || 0,
         notes:          form.notes || null,
+        bank_account_id: form.bank_account_id,
         items: items.map((item, idx) => ({
           product_id:     item.product_id || null,
           description:    item.description,
@@ -157,9 +160,9 @@ const CreateProforma = () => {
                       <i className="fas fa-xmark" />
                     </button>
                   )}
-                  <button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)} title="Add new client">
+                  <PermissionGate permission="clients.create"><button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)} title="Add new client">
                     <i className="fas fa-plus" /> New
-                  </button>
+                  </button></PermissionGate>
                 </div>
                 {errors.client_id && <span className="qf-error"><i className="fas fa-circle-exclamation" /> {errors.client_id}</span>}
               </div>
@@ -182,7 +185,7 @@ const CreateProforma = () => {
               </div>
 
               {/* Currency */}
-              <div className="qf-grid-2">
+              <div className="qf-grid-2 qf-currency-row">
                 <div className="qf-field">
                   <label className="qf-label">Currency</label>
                   <SelectInput options={CURRENCY_OPTS} value={form.currency} onChange={(v) => setField('currency', v)} />
@@ -203,6 +206,7 @@ const CreateProforma = () => {
                 )}
               </div>
 
+
               {/* Notes */}
               <div className="qf-field">
                 <label className="qf-label">Notes <span className="qf-hint">Optional</span></label>
@@ -214,6 +218,8 @@ const CreateProforma = () => {
                   onChange={(e) => setField('notes', e.target.value)}
                 />
               </div>
+
+              <DocumentBankSelector value={form.bank_account_id} onChange={(v) => setField('bank_account_id', v)} defaultVisible />
             </div>
 
             {/* Line Items */}

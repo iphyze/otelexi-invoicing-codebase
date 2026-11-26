@@ -6,38 +6,29 @@ import useThemeStore from '../stores/useThemeStore';
 import useNotificationStore from '../stores/useNotificationStore';
 import LogoDark from '../assets/images/otelexi/logo-dark.png';
 import './NavBar.css';
+import { usePermissions } from '../permissions/usePermissions';
+import { canAccessRoute, landingRoute } from '../permissions/access';
 
-// ── Builds menu dynamically based on user role ────────────────────
-const buildMenu = (role) => {
-  const isSuperAdmin = role === 'super_admin';
-  const isAdmin = role === 'admin';
-  const isSales = role === 'sales';
-  const isAccounting = role === 'accounting';
-  const canManageSalesDocuments = isSuperAdmin || isAdmin || isSales;
-  const canManageOperations = isSuperAdmin || isAdmin;
-  const canViewFinance = isSuperAdmin || isAdmin || isAccounting;
-  const canViewInventoryHistory = isSuperAdmin || isAdmin || isAccounting;
-
+// ── Builds menu dynamically based on granted permissions ────────────────────
+const buildMenu = (keys) => {
   const items = [
     { label: 'Dashboard', icon: 'fas fa-gauge-high', to: '/', exact: true },
     { label: 'Clients', icon: 'fas fa-users', to: '/clients' },
   ];
 
-  if (canManageOperations || isSales) {
+  {
     items.push({
       label: 'Products',
       icon: 'fas fa-boxes-stacked',
       children: [
         { label: 'Product List', icon: 'fas fa-list', to: '/products', exact: true },
-        ...(canManageOperations ? [
-          { label: 'Import Products', icon: 'fas fa-file-import', to: '/products/import' },
-          { label: 'Categories', icon: 'fas fa-tags', to: '/products/categories' },
-        ] : []),
+        { label: 'Import Products', icon: 'fas fa-file-import', to: '/products/import' },
+        { label: 'Categories', icon: 'fas fa-tags', to: '/products/categories' },
       ],
     });
   }
 
-  if (canViewInventoryHistory) {
+  {
     items.push({
       label: 'Inventory',
       icon: 'fas fa-warehouse',
@@ -47,7 +38,7 @@ const buildMenu = (role) => {
     });
   }
 
-  if (canManageSalesDocuments) {
+  {
     items.push({
       label: 'Quotations',
       icon: 'fas fa-file-pen',
@@ -71,7 +62,7 @@ const buildMenu = (role) => {
     icon: 'fas fa-file-invoice',
     children: [
       { label: 'All Invoices', icon: 'fas fa-list', to: '/invoices' },
-      ...(canManageSalesDocuments ? [{ label: 'New Invoice', icon: 'fas fa-plus', to: '/invoices/new' }] : []),
+      { label: 'New Invoice', icon: 'fas fa-plus', to: '/invoices/new' },
     ],
   });
 
@@ -81,7 +72,7 @@ const buildMenu = (role) => {
     to: '/delivery-notes',
   });
 
-  if (canViewFinance) {
+  {
     items.push({
       label: 'Payments',
       icon: 'fas fa-money-check-dollar',
@@ -93,7 +84,7 @@ const buildMenu = (role) => {
     });
   }
 
-  if (canViewFinance) {
+  {
     items.push({
       label: 'Reports',
       icon: 'fas fa-chart-line',
@@ -111,7 +102,7 @@ const buildMenu = (role) => {
 
   items.push({ label: 'Notifications', icon: 'fas fa-bell', to: '/notifications', showBadge: true });
 
-  if (isSuperAdmin) {
+  {
     items.push({
       label: 'Administration',
       icon: 'fas fa-shield-halved',
@@ -128,7 +119,8 @@ const buildMenu = (role) => {
 
   items.push({ label: 'My Profile', icon: 'fas fa-user-circle', to: '/profile' });
 
-  return items;
+  return items.map(item => item.children ? { ...item, children: item.children.filter(child => canAccessRoute(keys, child.to)) } : item)
+    .filter(item => item.children ? item.children.length > 0 : canAccessRoute(keys, item.to));
 };
 
 // ── NavItem ───────────────────────────────────────────────────────
@@ -189,7 +181,7 @@ const NavItem = ({ item, onNavigate, unreadCount = 0 }) => {
 // ── NavBar ────────────────────────────────────────────────────────
 const NavBar = ({ nav, setNav }) => {
   const { theme } = useThemeStore();
-  const { user, logout } = useAuthStore();
+  const { logout } = useAuthStore();
   const { unreadCount } = useNotificationStore();
   const navigate = useNavigate();
   const closeNav = () => setNav(false);
@@ -201,14 +193,15 @@ const NavBar = ({ nav, setNav }) => {
     navigate('/login', { replace: true });
   };
 
-  const menuItems = buildMenu(user?.role);
+  const { keys } = usePermissions();
+  const menuItems = buildMenu(keys);
 
   return (
     <>
       <div className={`nav-overlay ${nav ? 'overlay-visible' : ''}`} onClick={closeNav} />
       <nav className={`navbar theme-${theme} ${nav ? 'nav-open' : ''}`}>
         <div className="nav-brand">
-          <NavLink to="/" className="brand-link" onClick={closeNav}>
+          <NavLink to={landingRoute(keys)} className="brand-link" onClick={closeNav}>
             <img src={logo} alt="Otelex Ltd" className="brand-logo-img" />
           </NavLink>
           <button className="nav-close-btn" onClick={closeNav} type="button" aria-label="Close navigation">

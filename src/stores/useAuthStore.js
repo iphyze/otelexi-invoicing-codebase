@@ -7,6 +7,10 @@ import api, {
 } from '../services/api';
 import useToastStore from './useToastStore';
 import { publishSessionEvent } from '../utils/sessionSync';
+import { currentSessionEpoch, invalidateBusinessAccess, setCurrentAccountId } from '../permissions/accessEpoch';
+
+let initializationPromise = null;
+let initializationId = 0;
 
 const DEFAULT_SESSION_POLICY = {
   idle_timeout_seconds: 600,
@@ -45,37 +49,47 @@ const useAuthStore = create((set, get) => ({
   initialized: false,
   sessionPolicy: DEFAULT_SESSION_POLICY,
 
-  initialize: async () => {
-    if (get().initialized) return;
+  initialize: async ({ force = false } = {}) => {
+    if (initializationPromise && !force) return initializationPromise;
+    if (get().initialized && !force) return;
+    const requestId = ++initializationId;
 
     // Remove the legacy persisted JWT left by earlier releases.
-    localStorage.removeItem('auth-storage');
-    set({ status: 'checking' });
+    try { localStorage.removeItem('auth-storage'); } catch { /* storage may be disabled */ }
+    set({ status: 'checking', user: null });
+    const epoch = currentSessionEpoch();
+    const isCurrent = () => requestId === initializationId && epoch === currentSessionEpoch();
+    const task = (async () => {
+      try {
+        await initialiseCsrfToken();
+        if (!isCurrent()) return;
+        const response = await api.get('/auth/session', { authBootstrap: true });
+        if (!isCurrent()) return;
+        const data = response.data?.data || {};
+        const authenticated = data.authenticated !== false && Boolean(data.user);
 
-    try {
-      await initialiseCsrfToken();
-      const response = await api.get('/auth/session', { authBootstrap: true });
-      const data = response.data?.data || {};
-      const authenticated = data.authenticated !== false && Boolean(data.user);
-
-      set({
-        user: authenticated ? data.user : null,
-        status: authenticated ? 'authenticated' : 'guest',
-        initialized: true,
-        sessionPolicy: authenticated
-          ? normalizeSessionPolicy(data.session_policy)
-          : DEFAULT_SESSION_POLICY,
-      });
-    } catch {
-      // Bootstrap is intentionally silent. A first-time visitor or a browser
-      // whose old refresh cookie has expired should simply land as a guest.
-      set({
-        user: null,
-        status: 'guest',
-        initialized: true,
-        sessionPolicy: DEFAULT_SESSION_POLICY,
-      });
-    }
+        set({
+          user: authenticated ? data.user : null,
+          status: authenticated ? 'authenticated' : 'guest',
+          initialized: true,
+          sessionPolicy: authenticated
+            ? normalizeSessionPolicy(data.session_policy)
+            : DEFAULT_SESSION_POLICY,
+        });
+      } catch {
+        if (!isCurrent()) return;
+        // Bootstrap is intentionally silent. A first-time visitor or a browser
+        // whose old refresh cookie has expired should simply land as a guest.
+        set({
+          user: null,
+          status: 'guest',
+          initialized: true,
+          sessionPolicy: DEFAULT_SESSION_POLICY,
+        });
+      }
+    })();
+    initializationPromise = task;
+    try { await task; } finally { if (initializationPromise === task) initializationPromise = null; }
   },
 
   login: async (email, password) => {
@@ -234,14 +248,18 @@ const useAuthStore = create((set, get) => ({
   },
 
   logout: async ({ callApi = true, reason = null, message = null, broadcast = true } = {}) => {
+    const accountId = get().user?.id;
+    const epoch = currentSessionEpoch();
     if (callApi) {
       try {
         await api.post('/auth/logout', {}, { skipAuthRefresh: true });
       } catch (error) {
+        if (error.response?.data?.reason === 'account_changed' || epoch !== currentSessionEpoch()) return;
         // Clear local UI state even when the server session already expired.
       }
     }
 
+    if (epoch !== currentSessionEpoch()) return;
     setCsrfToken(null);
     set({
       user: null,
@@ -251,10 +269,11 @@ const useAuthStore = create((set, get) => ({
     });
 
     notifySessionEnd(reason, message);
-    if (broadcast) publishSessionEvent('signed_out', { reason, message });
+    if (broadcast) publishSessionEvent('signed_out', { reason, message, accountId });
   },
 
   clearSession: ({ reason = null, message = null, broadcast = true } = {}) => {
+    const accountId = get().user?.id;
     setCsrfToken(null);
     set({
       user: null,
@@ -264,7 +283,7 @@ const useAuthStore = create((set, get) => ({
     });
 
     notifySessionEnd(reason, message);
-    if (broadcast) publishSessionEvent('signed_out', { reason, message });
+    if (broadcast) publishSessionEvent('signed_out', { reason, message, accountId });
   },
 
   updateUserData: (user, sessionPolicy = null) => {
@@ -280,12 +299,30 @@ const useAuthStore = create((set, get) => ({
   isAuthenticated: () => get().status === 'authenticated' && Boolean(get().user),
 }));
 
+// Clear business state synchronously before React paints a different account.
+useAuthStore.subscribe((next, previous) => {
+  if (next.user?.id !== previous.user?.id || (['guest', 'checking'].includes(next.status) && next.status !== previous.status)) {
+    setCurrentAccountId(next.user?.id);
+    invalidateBusinessAccess({ session: true });
+  }
+});
+
 registerSessionExpiredHandler(({ reason = null, message = null } = {}) => {
+  if (reason === 'account_changed') {
+    void useAuthStore.getState().initialize({ force: true });
+    return;
+  }
   useAuthStore.getState().clearSession({ reason, message });
 });
 
 registerSessionRefreshedHandler((user, sessionPolicy) => {
-  useAuthStore.getState().updateUserData(user, sessionPolicy);
+  const state = useAuthStore.getState();
+  if (state.status !== 'authenticated') return; // initialize owns bootstrap identity
+  if (String(state.user?.id) !== String(user?.id)) {
+    void state.initialize({ force: true });
+    return;
+  }
+  state.updateUserData(user, sessionPolicy);
 });
 
 export default useAuthStore;

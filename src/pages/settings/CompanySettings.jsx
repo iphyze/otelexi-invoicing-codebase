@@ -1,3 +1,5 @@
+import AdditionalBankAccounts from './AdditionalBankAccounts';
+import PermissionGate from '../../components/PermissionGate';
 // pages/settings/CompanySettings.jsx
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
@@ -6,7 +8,6 @@ import Header from '../../components/Header';
 import PageNav from '../../components/PageNav';
 import useThemeStore from '../../stores/useThemeStore';
 import useSettingsStore from '../../stores/useSettingsStore';
-import useAuthStore from '../../stores/useAuthStore';
 import useToastStore from '../../stores/useToastStore';
 import { useNavigate } from 'react-router-dom';
 import './CompanySettings.css';
@@ -37,7 +38,6 @@ const Field = ({ label, required, hint, error, children }) => (
 const CompanySettings = () => {
   const { theme } = useThemeStore();
   const navigate = useNavigate();
-  const { user } = useAuthStore();
   const { showToast } = useToastStore();
   const { settings, loading, saving, fetchSettings, updateSettings, uploadLogo } = useSettingsStore();
 
@@ -49,23 +49,20 @@ const CompanySettings = () => {
   const [logoUploading, setLogoUploading] = useState(false);
   const [activeTab, setActiveTab] = useState('company');
   const fileInputRef = useRef(null);
+  const originalBanks = useRef([]);
 
-  // Guard: redirect non-admins
+  // Route permission is enforced by PermissionRoute.
   useEffect(() => {
-    if (user && user.role !== 'super_admin') {
-      navigate('/profile');
-      return;
-    }
     document.title = 'Otelex | Company Settings';
-    fetchSettings().catch(() => { });
+    let active = true;
+    fetchSettings().then(fresh => {
+      if (!active) return;
+      originalBanks.current = fresh.additional_bank_accounts || [];
+      setFormState({ ...fresh });
+      if (fresh.logo_path) setLogoPreview(fresh.logo_path);
+    }).catch(() => { });
+    return () => { active = false; };
   }, []);
-
-  useEffect(() => {
-    if (settings && !form) {
-      setFormState({ ...settings });
-      if (settings.logo_path) setLogoPreview(settings.logo_path);
-    }
-  }, [settings]);
 
   const setField = (key, val) => {
     setFormState((f) => ({ ...f, [key]: val }));
@@ -85,12 +82,26 @@ const CompanySettings = () => {
 
   const handleSave = async () => {
     const errs = validate();
+    if ((form.additional_bank_accounts || []).some((bank) => !bank.bank_name?.trim() || !bank.account_name?.trim() || !bank.account_number?.trim())) {
+      setActiveTab('bank'); showToast('Complete the bank name, account name and account number for each additional bank.', 'error'); return;
+    }
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
 
     try {
       const payload = { ...form };
       delete payload.logo_path; // logo handled separately
-      await updateSettings(payload);
+      // Do not overwrite a bank added in another tab while this settings form was open.
+      const submittedBanks = payload.additional_bank_accounts || [];
+      if (JSON.stringify(submittedBanks) === JSON.stringify(originalBanks.current)) {
+        delete payload.additional_bank_accounts;
+      } else {
+        payload.expected_additional_bank_accounts = originalBanks.current;
+      }
+      const result = await updateSettings(payload);
+      const savedBanks = result.data.additional_bank_accounts || [];
+      originalBanks.current = savedBanks;
+      setFormState(current => JSON.stringify(current.additional_bank_accounts || []) === JSON.stringify(submittedBanks)
+        ? { ...current, additional_bank_accounts: savedBanks } : current);
       showToast('Company settings saved successfully.', 'success');
     } catch (err) {
       showToast(err.response?.data?.message || 'Failed to save settings.', 'error');
@@ -155,7 +166,7 @@ const CompanySettings = () => {
         {/* Admin-only notice */}
         <div className={`set-admin-notice theme-${theme}`}>
           <i className="fas fa-shield-halved" />
-          <span>These settings apply globally to all documents (invoices, quotations, proformas). Only Admins can modify them.</span>
+          <span>These settings apply globally to all documents (invoices, quotations, proformas). Only users with permission to update Company Settings can modify them.</span>
         </div>
 
         {/* Tabs */}
@@ -238,9 +249,9 @@ const CompanySettings = () => {
             {/* ── Bank Details Tab ── */}
             {activeTab === 'bank' && (
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-                <Section icon="fa-building-columns" title="Bank Details" theme={theme}>
+                <Section icon="fa-building-columns" title="Primary Bank Account" theme={theme}>
                   <p className="set-section-note">
-                    <i className="fas fa-circle-info" /> These details appear on all invoices and quotations sent to clients.
+                    <i className="fas fa-circle-info" /> This is the primary bank account for payment requests and the default for new invoices and proformas. You can choose a different bank or hide bank details on each document.
                   </p>
                   <div className="set-grid-2">
                     <Field label="Bank Name">
@@ -266,6 +277,7 @@ const CompanySettings = () => {
                         onChange={(e) => setField('account_number', e.target.value)} />
                     </Field>
                   </div>
+                  <AdditionalBankAccounts accounts={form.additional_bank_accounts || []} onChange={(accounts) => setField('additional_bank_accounts', accounts)} theme={theme} />
                 </Section>
               </motion.div>
             )}
@@ -292,13 +304,13 @@ const CompanySettings = () => {
                         className="set-file-hidden"
                         onChange={handleLogoChange}
                       />
-                      <button type="button" className={`set-logo-select theme-${theme}`} onClick={() => fileInputRef.current?.click()}>
+                      <PermissionGate permission="company_settings.upload_logo"><button type="button" className={`set-logo-select theme-${theme}`} onClick={() => fileInputRef.current?.click()}>
                         <i className="fas fa-upload" /> Choose Logo
-                      </button>
+                      </button></PermissionGate>
                       {logoFile && (
-                        <button type="button" className="set-logo-upload-btn" onClick={handleLogoUpload} disabled={logoUploading}>
+                        <PermissionGate permission="company_settings.upload_logo"><button type="button" className="set-logo-upload-btn" onClick={handleLogoUpload} disabled={logoUploading}>
                           {logoUploading ? <><span className="set-spinner" /> Uploading...</> : <><i className="fas fa-cloud-arrow-up" /> Upload Now</>}
-                        </button>
+                        </button></PermissionGate>
                       )}
                       {logoFile && <p className="set-logo-filename"><i className="fas fa-file-image" /> {logoFile.name}</p>}
                     </div>
@@ -337,9 +349,9 @@ const CompanySettings = () => {
                 </div>
               )}
 
-              <button className="set-save-btn" onClick={handleSave} disabled={saving} type="button">
+              <PermissionGate permission="company_settings.update"><button className="set-save-btn" onClick={handleSave} disabled={saving} type="button">
                 {saving ? <><span className="set-spinner" /> Saving...</> : <><i className="fas fa-floppy-disk" /> Save Settings</>}
-              </button>
+              </button></PermissionGate>
 
               <div className="set-quick-info">
                 <div className="set-qi-row">

@@ -1,3 +1,5 @@
+import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
+import PermissionGate from '../../components/PermissionGate';
 // pages/invoices/CreateInvoice.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -98,6 +100,7 @@ const CreateInvoice = () => {
         discount_type:  form.discount_type,
         discount_value: Number(form.discount_value) || 0,
         notes:          form.notes || null,
+        bank_account_id: form.bank_account_id,
         items: items.map((item, idx) => ({
           product_id:     item.product_id || null,
           description:    item.description,
@@ -110,7 +113,7 @@ const CreateInvoice = () => {
         })),
       };
       const res = await createInvoice(payload);
-      showToast(res.message || 'Invoice created. Admin must finalize to deduct stock.', 'success');
+      showToast(res.message || 'Invoice created. A user with finalization permission must finalize to deduct stock.', 'success');
       navigate(`/invoices/${res.data.id}`);
     } catch (err) {
       showToast(err.response?.data?.message || 'Failed to create invoice.', 'error');
@@ -130,7 +133,7 @@ const CreateInvoice = () => {
         {/* Admin-only finalize notice */}
         <div className="inv-form-notice">
           <i className="fas fa-circle-info" />
-          <span>Invoices are saved as <strong>Draft</strong>. An Admin must <strong>Finalize</strong> the invoice to deduct stock and set it to Sent.</span>
+          <span>Invoices are saved as <strong>Draft</strong>. An authorized user must <strong>Finalize</strong> the invoice to deduct stock and set it to Sent.</span>
         </div>
 
         <div className="qf-layout">
@@ -156,9 +159,9 @@ const CreateInvoice = () => {
                       <i className="fas fa-xmark" />
                     </button>
                   )}
-                  <button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)}>
+                  <PermissionGate permission="clients.create"><button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)}>
                     <i className="fas fa-plus" /> New
-                  </button>
+                  </button></PermissionGate>
                 </div>
                 {errors.client_id && <span className="qf-error"><i className="fas fa-circle-exclamation" /> {errors.client_id}</span>}
               </div>
@@ -179,7 +182,7 @@ const CreateInvoice = () => {
               </div>
 
               {/* Currency */}
-              <div className="qf-grid-2">
+              <div className="qf-grid-2 qf-currency-row">
                 <div className="qf-field">
                   <label className="qf-label">Currency</label>
                   <SelectInput options={CURRENCY_OPTS} value={form.currency} onChange={(v) => setField('currency', v)} />
@@ -197,6 +200,7 @@ const CreateInvoice = () => {
                 )}
               </div>
 
+
               {/* Notes */}
               <div className="qf-field">
                 <label className="qf-label">Notes <span className="qf-hint">Optional</span></label>
@@ -204,6 +208,8 @@ const CreateInvoice = () => {
                   placeholder="e.g. Please process payment within 7 days..." rows={3}
                   value={form.notes} onChange={(e) => setField('notes', e.target.value)} />
               </div>
+
+              <DocumentBankSelector value={form.bank_account_id} onChange={(v) => setField('bank_account_id', v)} defaultVisible />
             </div>
 
             {/* Line Items */}

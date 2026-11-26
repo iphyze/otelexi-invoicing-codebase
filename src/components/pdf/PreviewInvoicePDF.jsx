@@ -9,6 +9,7 @@ import useSettingsStore from '../../stores/useSettingsStore';
 const PreviewDocumentPDF = ({ doc }) => {
   const { theme } = useThemeStore();
   const { settings } = useSettingsStore();
+  const bank = doc.bank_details;
 
   const { id, 
     invoice_number, 
@@ -220,19 +221,22 @@ const PreviewDocumentPDF = ({ doc }) => {
       <div className='pdf-details-flexbox'>
 
         <div className='pdf-bank-details'>
+          {bank && <>
           <p className='pdf-bank-details-htext'>Bank Details</p>
           <div className='pdfd-flex-wrap'>
             <p className='pdfd-flex-title'>Account Name:</p>
-            <p className='pdfd-flex-text'>{settings?.account_name}</p>
+            <p className='pdfd-flex-text'>{bank.account_name}</p>
           </div>
           <div className='pdfd-flex-wrap'>
             <p className='pdfd-flex-title'>Account Number:</p>
-            <p className='pdfd-flex-text'>{settings?.account_number}</p>
+            <p className='pdfd-flex-text'>{bank.account_number}</p>
           </div>
           <div className='pdfd-flex-wrap'>
             <p className='pdfd-flex-title'>Bank Name:</p>
-            <p className='pdfd-flex-text'>{settings?.bank_name}</p>
+            <p className='pdfd-flex-text'>{bank.bank_name}</p>
           </div>
+          {bank.bank_branch && <div className='pdfd-flex-wrap'><p className='pdfd-flex-title'>Branch:</p><p className='pdfd-flex-text'>{bank.bank_branch}</p></div>}
+          </>}
         </div>
 
         <div className='pdf-total-box'>

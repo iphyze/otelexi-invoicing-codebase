@@ -189,3 +189,16 @@ body.theme-light .dp-placeholder {
   cursor: not-allowed;
   transform: none;
 }
+
+/* Slim theme-aware scrollbars; retain native scrolling and the sidebar's hidden scrollbar. */
+:root { --scroll-thumb: #9cacc3; --scroll-thumb-hover: #5379c5; }
+body.theme-dark, [data-theme="dark"], .theme-dark { --scroll-thumb: #4b6487; --scroll-thumb-hover: #789be0; }
+html { scrollbar-width: thin; scrollbar-color: #9cacc3 transparent; }
+html:has(body.theme-dark) { scrollbar-color: #4b6487 transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+*::-webkit-scrollbar { width: 7px; height: 7px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; border: 1px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); }
+*::-webkit-scrollbar-corner { background: transparent; }
+@media (forced-colors:active) { * { scrollbar-color:auto; } }

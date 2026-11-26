@@ -9,7 +9,7 @@ const MIN_ACTIVITY_EVENT_GAP_MS = 1000;
 
 const SessionTimeoutManager = () => {
   const status = useAuthStore((state) => state.status);
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id);
   const sessionPolicy = useAuthStore((state) => state.sessionPolicy);
   const logout = useAuthStore((state) => state.logout);
   const clearSession = useAuthStore((state) => state.clearSession);
@@ -34,7 +34,7 @@ const SessionTimeoutManager = () => {
   }, [warningOpen]);
 
   const sendHeartbeat = useCallback(async (force = false) => {
-    if (status !== 'authenticated' || !user || heartbeatInFlightRef.current) return;
+    if (status !== 'authenticated' || !userId || heartbeatInFlightRef.current) return;
 
     const now = Date.now();
     if (!force && now - lastHeartbeatRef.current < heartbeatSeconds * 1000) return;
@@ -48,10 +48,10 @@ const SessionTimeoutManager = () => {
     } finally {
       heartbeatInFlightRef.current = false;
     }
-  }, [heartbeatSeconds, status, user]);
+  }, [heartbeatSeconds, status, userId]);
 
   const recordActivity = useCallback((broadcast = true) => {
-    if (status !== 'authenticated' || !user) return;
+    if (status !== 'authenticated' || !userId) return;
 
     const now = Date.now();
     if (now - lastEventRef.current < MIN_ACTIVITY_EVENT_GAP_MS) return;
@@ -66,11 +66,11 @@ const SessionTimeoutManager = () => {
 
     if (broadcast && now - lastBroadcastRef.current >= 5000) {
       lastBroadcastRef.current = now;
-      publishSessionEvent('activity', { at: now });
+      publishSessionEvent('activity', { at: now, accountId: String(userId) });
     }
 
     void sendHeartbeat(false);
-  }, [sendHeartbeat, status, user]);
+  }, [sendHeartbeat, status, userId]);
 
   const handleTimeout = useCallback(async () => {
     if (timeoutInFlightRef.current) return;
@@ -89,12 +89,12 @@ const SessionTimeoutManager = () => {
     timeoutInFlightRef.current = false;
     setWarningOpen(false);
     lastBroadcastRef.current = now;
-    publishSessionEvent('activity', { at: now });
+    publishSessionEvent('activity', { at: now, accountId: String(userId) });
     await sendHeartbeat(true);
   }, [sendHeartbeat]);
 
   useEffect(() => {
-    if (status !== 'authenticated' || !user) {
+    if (status !== 'authenticated' || !userId) {
       setWarningOpen(false);
       timeoutInFlightRef.current = false;
       return undefined;
@@ -120,6 +120,7 @@ const SessionTimeoutManager = () => {
     document.addEventListener('visibilitychange', visibilityHandler);
 
     const unsubscribe = subscribeSessionEvents((event) => {
+      if (event.payload?.accountId != null && String(event.payload.accountId) !== String(userId)) return;
       if (event.type === 'activity') {
         const eventAt = Number(event.payload?.at) || Date.now();
         lastActivityRef.current = Math.max(lastActivityRef.current, eventAt);
@@ -161,9 +162,9 @@ const SessionTimeoutManager = () => {
       document.removeEventListener('visibilitychange', visibilityHandler);
       unsubscribe();
     };
-  }, [clearSession, handleTimeout, idleSeconds, recordActivity, sendHeartbeat, status, user, warningSeconds]);
+  }, [clearSession, handleTimeout, idleSeconds, recordActivity, sendHeartbeat, status, userId, warningSeconds]);
 
-  if (status !== 'authenticated' || !user) return null;
+  if (status !== 'authenticated' || !userId) return null;
 
   return (
     <ConfirmModal

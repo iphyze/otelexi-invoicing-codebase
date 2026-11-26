@@ -9,7 +9,7 @@ const proformaService = {
   // ── CRUD ───────────────────────────────────────────────────────
   createProforma:     (data)       => api.post('/proformas/create', data),
   editProforma:       (id, data)   => api.put(`/proformas/edit/${id}`, data),
-  deleteProformas:    (proformaIds)=> api.delete('/proformas/delete', { data: { proformaIds } }),
+  deleteProformas:    (proformaIds)=> api.delete('/proformas/delete', { data: { proformaIds, confirmRollback: true } }),
 
   // ── Status transitions ─────────────────────────────────────────
   sendProforma:       (id)         => api.post(`/proforma/${id}/send`),

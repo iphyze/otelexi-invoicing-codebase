@@ -1,5 +1,6 @@
 // stores/useProformaStore.js
 import { create } from 'zustand';
+import { scopedBusinessState, assertCurrentAccess } from '../permissions/accessEpoch';
 import { persist } from 'zustand/middleware';
 import proformaService from '../services/proformaService';
 import { sendDocumentWithPdf } from '../utils/documentEmail';
@@ -13,7 +14,7 @@ const DEFAULT_FILTERS = {
 
 const useProformaStore = create(
   persist(
-    (set, get) => ({
+    scopedBusinessState((set, get, _store, epoch) => ({
       // ── List ───────────────────────────────────────────────────
       proformas: [], meta: null, filters: { ...DEFAULT_FILTERS },
       loading: false, error: null,
@@ -31,8 +32,9 @@ const useProformaStore = create(
       setFilter: (key, value) =>
         set((s) => ({
           filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 },
+          selectedIds: [],
         })),
-      resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+      resetFilters: () => set({ filters: { ...DEFAULT_FILTERS }, selectedIds: [] }),
 
       clearFilters: () => set((s) => ({
         filters: {
@@ -100,7 +102,7 @@ const useProformaStore = create(
       },
       deleteProformas: async (ids) => {
         await proformaService.deleteProformas(ids);
-        set({ selectedIds: [] });
+        set({ selectedIds: [], selectedProforma: null });
         get().fetchProformas();
       },
 
@@ -145,7 +147,7 @@ const useProformaStore = create(
             : [...s.selectedIds, id],
         })),
       toggleSelectAll: (ids) =>
-        set((s) => ({ selectedIds: s.selectedIds.length === ids.length ? [] : [...ids] })),
+        set((s) => ({ selectedIds: ids.length > 0 && ids.every(id => s.selectedIds.includes(id)) ? [] : [...ids] })),
       clearSelection: () => set({ selectedIds: [] }),
 
       // ── Excel export ───────────────────────────────────────────
@@ -175,9 +177,10 @@ const useProformaStore = create(
         }));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Proformas');
+        assertCurrentAccess(epoch);
         XLSX.writeFile(wb, 'Otelex_Proformas.xlsx');
       },
-    }),
+    })),
     {
       name: 'proforma-store',
       partialize: (s) => ({ filters: s.filters }),

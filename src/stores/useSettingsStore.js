@@ -1,8 +1,9 @@
 // stores/useSettingsStore.js
 import { create } from 'zustand';
+import { scopedBusinessState } from '../permissions/accessEpoch';
 import settingsService from '../services/settingsService';
 
-const useSettingsStore = create((set, get) => ({
+const useSettingsStore = create(scopedBusinessState((set, get) => ({
   settings: null,
   loading:  false,
   saving:   false,
@@ -47,6 +48,6 @@ const useSettingsStore = create((set, get) => ({
       throw err;
     }
   },
-}));
+})));
 
 export default useSettingsStore;

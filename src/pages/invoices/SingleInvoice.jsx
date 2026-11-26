@@ -1,3 +1,7 @@
+import ReturnToDraft from '../../components/documents/ReturnToDraft';
+import DocumentBankDetails from '../../components/documents/DocumentBankDetails';
+import PermissionGate from '../../components/PermissionGate';
+import { usePermissions } from '../../permissions/usePermissions';
 // pages/invoices/SingleInvoice.jsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -42,11 +46,12 @@ const SingleInvoice = () => {
   const { theme } = useThemeStore();
   const { showToast } = useToastStore();
   const { user } = useAuthStore();
-  const isSuperAdmin = user?.role === 'super_admin';
-  const canFinalizeInvoice = ['super_admin', 'admin'].includes(user?.role);
-  const canRecordPayment = ['super_admin', 'admin', 'accounting'].includes(user?.role);
-  const canEmailInvoice = ['super_admin', 'admin', 'accounting'].includes(user?.role);
-  const canSendReminder = ['super_admin', 'admin', 'accounting'].includes(user?.role);
+  const { can } = usePermissions();
+  const canDeleteInvoice = can('invoices.delete');
+  const canFinalizeInvoice = can('invoices.finalize');
+  const canRecordPayment = can('payments.record');
+  const canEmailInvoice = can('invoices.send');
+  const canSendReminder = can('invoices.send_reminder');
 
   const {
     fetchSingleInvoice,
@@ -261,7 +266,7 @@ const SingleInvoice = () => {
 
   const confirmConfig = {
     finalize:       { title: 'Finalize Invoice',   msg: 'Check stock, deduct inventory and finalize this invoice. Once finalized, it can be emailed to the client with its PDF attachment.',  btn: 'Finalize Invoice', variant: 'primary' },
-    delete:         { title: 'Delete Invoice',     msg: 'Permanently delete this draft invoice? This cannot be undone.',                                               btn: 'Yes, Delete',     variant: 'danger' },
+    delete:         { title: 'Delete Invoice',     msg: 'Permanently delete this document and any converted descendants, payments, receipts, credit notes, refunds, delivery notes and links? Stock and source status will be rolled back. This does not refund money, recall emails or retrieve delivered goods. Confirm only after reconciling external activity. This cannot be undone.',                                               btn: 'Delete & Roll Back',     variant: 'danger' },
     'delete-payment': { title: 'Reverse Payment',  msg: 'Permanently reverse this payment and restore the invoice balance? This cannot be undone.',                   btn: 'Yes, Reverse',    variant: 'danger' },
     'issue-receipt': { title: 'Issue Payment Receipt', msg: 'Generate an official receipt for this recorded payment? Once issued, the payment can no longer be directly reversed.', btn: 'Issue Receipt', variant: 'primary' },
     'send-reminder':  { title: 'Send Payment Reminder', msg: 'Send an overdue payment reminder email to the client now? Only one reminder attempt is allowed per invoice per day.', btn: 'Send Reminder', variant: 'warning' },
@@ -275,8 +280,8 @@ const SingleInvoice = () => {
   const netPaid = Number(inv?.net_paid ?? (Number(inv?.amount_paid || 0) - Number(inv?.refunded_amount || 0)));
   const paidPct = inv && adjustedTotal > 0 ? Math.min(100, (netPaid / adjustedTotal) * 100) : 0;
   const creditableAmount = Math.max(0, adjustedTotal);
-  const canIssueCreditNote = isSuperAdmin && inv && !['draft', 'cancelled', 'reversed', 'credited'].includes(inv.status) && creditableAmount > 0;
-  const canReverseFinalInvoice = isSuperAdmin && inv && ['sent', 'overdue'].includes(inv.status) && Number(inv.amount_paid || 0) === 0 && Number(inv.credited_amount || 0) === 0;
+  const canIssueCreditNote = can('credit_notes.create') && inv && !['draft', 'cancelled', 'reversed', 'credited'].includes(inv.status) && creditableAmount > 0;
+  const canReverseFinalInvoice = can('invoices.reverse') && inv && ['sent', 'overdue'].includes(inv.status) && Number(inv.amount_paid || 0) === 0 && Number(inv.credited_amount || 0) === 0;
 
   return (
     <div className={`main-container theme-${theme}`}>
@@ -327,62 +332,63 @@ const SingleInvoice = () => {
               </div>
 
               <div className="sinv-hero-actions">
+                  <ReturnToDraft kind="invoice" document={inv} className="sinv-act-btn" />
                 {/* ── PDF Download — always visible when invoice is loaded ── */}
                 {/* <PDFDownloadButton type="invoice" doc={inv} label="Download PDF"/> */}
 
-                <button className='pdf-dl-btn' type="button" onClick={() => navigate(`/invoices/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button>
+                <PermissionGate permission="invoices.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/invoices/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>
 
+                {canDeleteInvoice && <PermissionGate permission="invoices.delete"><button className="sinv-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete and roll back invoice"><i className="fas fa-trash" /></button></PermissionGate>}
                 {inv.status === 'draft' && (
                   <>
-                    <button className="sinv-act-btn primary" onClick={() => navigate(`/invoices/${id}/edit`)} type="button"><i className="fas fa-pen" /> Edit</button>
+                    <PermissionGate permission="invoices.update"><button className="sinv-act-btn primary" onClick={() => navigate(`/invoices/${id}/edit`)} type="button"><i className="fas fa-pen" /> Edit</button></PermissionGate>
                     {canFinalizeInvoice && (
                       <>
-                        <button className="sinv-act-btn finalize" onClick={() => setConfirm({ open: true, type: 'finalize' })} type="button"><i className="fas fa-paper-plane" /> Finalize Invoice</button>
-                        {isSuperAdmin && <button className="sinv-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete draft invoice"><i className="fas fa-trash" /></button>}
+                        <PermissionGate permission="invoices.finalize"><button className="sinv-act-btn finalize" onClick={() => setConfirm({ open: true, type: 'finalize' })} type="button"><i className="fas fa-paper-plane" /> Finalize Invoice</button></PermissionGate>
                       </>
                     )}
                   </>
                 )}
                 {payableStatuses.includes(inv.status) && canRecordPayment && (
-                  <button className="sinv-act-btn payment" onClick={() => setPaymentOpen(true)} type="button">
+                  <PermissionGate permission="payments.record"><button className="sinv-act-btn payment" onClick={() => setPaymentOpen(true)} type="button">
                     <i className="fas fa-money-bill-wave" /> Record Payment
-                  </button>
+                  </button></PermissionGate>
                 )}
 
-                {payableStatuses.includes(inv.status) && canRecordPayment && (
-                  <button className="sinv-act-btn paylink" onClick={() => setPaymentLinkOpen(true)} type="button">
+                {payableStatuses.includes(inv.status) && can('payment_links.create') && (
+                  <PermissionGate permission="payment_links.create"><button className="sinv-act-btn paylink" onClick={() => setPaymentLinkOpen(true)} type="button">
                     <i className="fas fa-link" /> Payment Request
-                  </button>
+                  </button></PermissionGate>
                 )}
 
-                {!['draft', 'cancelled', 'reversed'].includes(inv.status) && canRecordPayment && (
-                  <button className="sinv-act-btn portal" onClick={doCreateCustomerPortalLink} type="button" disabled={actionLoading}>
+                {!['draft', 'cancelled', 'reversed'].includes(inv.status) && can('customer_portal.create') && (
+                  <PermissionGate permission="customer_portal.create"><button className="sinv-act-btn portal" onClick={doCreateCustomerPortalLink} type="button" disabled={actionLoading}>
                     <i className="fas fa-user-shield" /> Customer Portal
-                  </button>
+                  </button></PermissionGate>
                 )}
 
                 {canIssueCreditNote && (
-                  <button className="sinv-act-btn cancel" onClick={() => setCreditNoteOpen(true)} type="button"><i className="fas fa-file-circle-minus" /> Credit Note</button>
+                  <PermissionGate permission="credit_notes.create"><button className="sinv-act-btn cancel" onClick={() => setCreditNoteOpen(true)} type="button"><i className="fas fa-file-circle-minus" /> Credit Note</button></PermissionGate>
                 )}
 
                 {canReverseFinalInvoice && (
-                  <button className="sinv-act-btn danger" onClick={() => setReverseOpen(true)} type="button"><i className="fas fa-rotate-left" /> Reverse Invoice</button>
+                  <PermissionGate permission="invoices.reverse"><button className="sinv-act-btn danger" onClick={() => setReverseOpen(true)} type="button"><i className="fas fa-rotate-left" /> Reverse Invoice</button></PermissionGate>
                 )}
 
                 {canEmailInvoice && !['draft', 'cancelled', 'reversed'].includes(inv.status) && (
-                  <button onClick={() => setSendModalOpen(true)} className="sc-action-btn primary" type="button">
+                  <PermissionGate permission="invoices.send"><button onClick={() => setSendModalOpen(true)} className="sc-action-btn primary" type="button">
                     <i className="fas fa-paper-plane" /> Email PDF to Client
-                  </button>
+                  </button></PermissionGate>
                 )}
 
                 {canSendReminder && inv.status === 'overdue' && Number(inv.balance_due) > 0 && (
-                  <button
+                  <PermissionGate permission="invoices.send_reminder"><button
                     className="sinv-act-btn reminder"
                     onClick={() => setConfirm({ open: true, type: 'send-reminder', id: inv.id })}
                     type="button"
                   >
                     <i className="fas fa-bell" /> Send Reminder
-                  </button>
+                  </button></PermissionGate>
                 )}
 
                 </div>
@@ -430,7 +436,8 @@ const SingleInvoice = () => {
                     </div>
                   ) : null)}
                 </div>
-              </motion.div>
+                <DocumentBankDetails bank={inv.bank_details} />
+                </motion.div>
 
               {/* Financial Summary */}
               <motion.div className={`sinv-card theme-${theme}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.12 }}>
@@ -510,13 +517,13 @@ const SingleInvoice = () => {
             </motion.div>
 
             {/* ── Financial Adjustments ── */}
-            {inv.status !== 'draft' && (
+            {inv.status !== 'draft' && (can('credit_notes.view') || can('credit_notes.create')) && (
               <motion.div className={`sinv-card theme-${theme}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.19 }}>
                 <div className="finadj-toolbar">
                   <h3 className="sinv-card-title"><i className="fas fa-scale-balanced" /> Credit Notes & Refunds</h3>
                   {canIssueCreditNote && (
                     <div className="finadj-toolbar-actions">
-                      <button className="finadj-action credit" type="button" onClick={() => setCreditNoteOpen(true)}><i className="fas fa-file-circle-minus" /> Issue Credit Note</button>
+                      <PermissionGate permission="credit_notes.create"><button className="finadj-action credit" type="button" onClick={() => setCreditNoteOpen(true)}><i className="fas fa-file-circle-minus" /> Issue Credit Note</button></PermissionGate>
                     </div>
                   )}
                 </div>
@@ -540,11 +547,11 @@ const SingleInvoice = () => {
                         <div className="finadj-amount">- {formatCurrencyDecimals(creditNote.amount, inv.currency)}</div>
                         <div className="finadj-toolbar-actions">
                           <PDFDownloadButton type="credit_note" doc={{ ...creditNote, invoice: inv, client: inv.client }} label="PDF" className="sinv-receipt-download" />
-                          {isSuperAdmin && (
-                            <button type="button" className="finadj-action email" onClick={() => setCreditNoteToEmail({ ...creditNote, invoice: inv, client: inv.client })}><i className="fas fa-envelope" /> Email</button>
+                          {can('credit_notes.send') && (
+                            <PermissionGate permission="credit_notes.send"><button type="button" className="finadj-action email" onClick={() => setCreditNoteToEmail({ ...creditNote, invoice: inv, client: inv.client })}><i className="fas fa-envelope" /> Email</button></PermissionGate>
                           )}
-                          {isSuperAdmin && Number(creditNote.refundable_amount || 0) > 0 && (
-                            <button type="button" className="finadj-action refund" onClick={() => setRefundCreditNote(creditNote)}><i className="fas fa-money-bill-transfer" /> Refund</button>
+                          {can('credit_notes.refund') && Number(creditNote.refundable_amount || 0) > 0 && (
+                            <PermissionGate permission="credit_notes.refund"><button type="button" className="finadj-action refund" onClick={() => setRefundCreditNote(creditNote)}><i className="fas fa-money-bill-transfer" /> Refund</button></PermissionGate>
                           )}
                         </div>
                       </div>
@@ -571,13 +578,13 @@ const SingleInvoice = () => {
                 <div className="sinv-payments-header">
                   <h3 className="sinv-card-title"><i className="fas fa-bell" /> Reminder History ({inv.reminder_history?.length || 0})</h3>
                   {canSendReminder && inv.status === 'overdue' && Number(inv.balance_due) > 0 && (
-                    <button
+                    <PermissionGate permission="invoices.send_reminder"><button
                       className="sinv-add-payment-btn sinv-reminder-send"
                       onClick={() => setConfirm({ open: true, type: 'send-reminder', id: inv.id })}
                       type="button"
                     >
                       <i className="fas fa-paper-plane" /> Send Reminder
-                    </button>
+                    </button></PermissionGate>
                   )}
                 </div>
                 {!inv.reminder_history?.length ? (
@@ -613,14 +620,14 @@ const SingleInvoice = () => {
             )}
 
             {/* ── Payment Requests ── */}
-            {inv.status !== 'draft' && (
+            {inv.status !== 'draft' && (can('payment_links.view') || can('payment_links.create')) && (
               <motion.div className={`sinv-card theme-${theme}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.21 }}>
                 <div className="sinv-payments-header">
                   <h3 className="sinv-card-title"><i className="fas fa-link" /> Payment Requests ({inv.payment_links?.length || 0})</h3>
-                  {payableStatuses.includes(inv.status) && canRecordPayment && (
-                    <button className="sinv-add-payment-btn sinv-link-create" onClick={() => setPaymentLinkOpen(true)} type="button">
+                  {payableStatuses.includes(inv.status) && can('payment_links.create') && (
+                    <PermissionGate permission="payment_links.create"><button className="sinv-add-payment-btn sinv-link-create" onClick={() => setPaymentLinkOpen(true)} type="button">
                       <i className="fas fa-plus" /> Create Request
-                    </button>
+                    </button></PermissionGate>
                   )}
                 </div>
                 {!inv.payment_links?.length ? (
@@ -659,20 +666,20 @@ const SingleInvoice = () => {
                               <i className="fas fa-arrow-up-right-from-square" /> Open
                             </button>
                           )}
-                          {['pending', 'processing'].includes(link.status) && canRecordPayment && (
-                            <button type="button" onClick={() => setConfirm({ open: true, type: 'send-payment-link', id: link.id })}>
+                          {['pending', 'processing'].includes(link.status) && can('payment_links.send') && (
+                            <PermissionGate permission="payment_links.send"><button type="button" onClick={() => setConfirm({ open: true, type: 'send-payment-link', id: link.id })}>
                               <i className="fas fa-envelope" /> Email
-                            </button>
+                            </button></PermissionGate>
                           )}
-                          {link.provider === 'paystack' && ['pending', 'processing', 'failed'].includes(link.status) && canRecordPayment && (
-                            <button type="button" onClick={() => setConfirm({ open: true, type: 'verify-payment-link', id: link.id })}>
+                          {link.provider === 'paystack' && ['pending', 'processing', 'failed'].includes(link.status) && can('payment_links.verify') && (
+                            <PermissionGate permission="payment_links.verify"><button type="button" onClick={() => setConfirm({ open: true, type: 'verify-payment-link', id: link.id })}>
                               <i className="fas fa-shield-halved" /> Verify
-                            </button>
+                            </button></PermissionGate>
                           )}
-                          {['pending', 'processing'].includes(link.status) && canRecordPayment && (
-                            <button className="danger" type="button" onClick={() => setConfirm({ open: true, type: 'cancel-payment-link', id: link.id })}>
+                          {['pending', 'processing'].includes(link.status) && can('payment_links.cancel') && (
+                            <PermissionGate permission="payment_links.cancel"><button className="danger" type="button" onClick={() => setConfirm({ open: true, type: 'cancel-payment-link', id: link.id })}>
                               <i className="fas fa-ban" /> Cancel
-                            </button>
+                            </button></PermissionGate>
                           )}
                         </div>
                       </div>
@@ -683,14 +690,14 @@ const SingleInvoice = () => {
             )}
 
             {/* ── Payment History ── */}
-            {inv.status !== 'draft' && (
+            {inv.status !== 'draft' && (can('payments.view') || can('payments.record')) && (
               <motion.div className={`sinv-card theme-${theme}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.22 }}>
                 <div className="sinv-payments-header">
                   <h3 className="sinv-card-title"><i className="fas fa-money-bill-wave" /> Payment History ({inv.payments?.length || 0})</h3>
                   {payableStatuses.includes(inv.status) && canRecordPayment && (
-                    <button className="sinv-add-payment-btn" onClick={() => setPaymentOpen(true)} type="button">
+                    <PermissionGate permission="payments.record"><button className="sinv-add-payment-btn" onClick={() => setPaymentOpen(true)} type="button">
                       <i className="fas fa-plus" /> Record Payment
-                    </button>
+                    </button></PermissionGate>
                   )}
                 </div>
                 {!inv.payments?.length ? (
@@ -724,33 +731,33 @@ const SingleInvoice = () => {
                           {pmt.receipt ? (
                             <>
                               <PDFDownloadButton type="receipt" doc={pmt.receipt} label="Receipt PDF" className="sinv-receipt-download" />
-                              {canRecordPayment && (
-                                <button
+                              {can('receipts.send') && (
+                                <PermissionGate permission="receipts.send"><button
                                   className="sinv-receipt-email"
                                   type="button"
                                   title="Email receipt to client"
                                   onClick={() => setReceiptToEmail(pmt.receipt)}
                                 >
                                   <i className="fas fa-envelope" /> Email
-                                </button>
+                                </button></PermissionGate>
                               )}
                             </>
-                          ) : canRecordPayment ? (
-                            <button
+                          ) : can('receipts.issue') ? (
+                            <PermissionGate permission="receipts.issue"><button
                               className="sinv-receipt-issue"
                               type="button"
                               onClick={() => setConfirm({ open: true, type: 'issue-receipt', id: pmt.id })}
                             >
                               <i className="fas fa-receipt" /> Issue Receipt
-                            </button>
+                            </button></PermissionGate>
                           ) : (
                             <span className="sinv-receipt-pending">No receipt issued</span>
                           )}
-                          {isSuperAdmin && !pmt.receipt && (
-                            <button className="sinv-payment-delete" title="Reverse payment" type="button"
+                          {can('payments.reverse') && !pmt.receipt && (
+                            <PermissionGate permission="payments.reverse"><button className="sinv-payment-delete" title="Reverse payment" type="button"
                               onClick={() => setConfirm({ open: true, type: 'delete-payment', id: pmt.id })}>
                               <i className="fas fa-rotate-left" />
-                            </button>
+                            </button></PermissionGate>
                           )}
                         </div>
                       </div>

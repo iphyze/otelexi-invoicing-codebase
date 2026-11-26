@@ -1,3 +1,6 @@
+import PermissionGate from '../../components/PermissionGate';
+import { canAccessRoute } from '../../permissions/access';
+import { usePermissions } from '../../permissions/usePermissions';
 // pages/home/Dashboard.jsx
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -146,6 +149,7 @@ const KpiCard = ({ icon, label, value, subText, change, tone, delay, onClick, lo
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.34, delay }}
     onClick={onClick}
+    disabled={!onClick}
   >
     <div className="db-kpi-head">
       <span className="db-kpi-icon"><i className={`fas ${icon}`} /></span>
@@ -300,7 +304,7 @@ const PaymentMethods = ({ data, currency, loading }) => {
   );
 };
 
-const Pipeline = ({ data, loading, navigate }) => {
+const Pipeline = ({ data, loading, navigate, keys }) => {
   const stages = [
     {
       title: 'Quotations',
@@ -341,7 +345,7 @@ const Pipeline = ({ data, loading, navigate }) => {
     <div className="db-pipeline">
       {stages.map((stage, index) => (
         <React.Fragment key={stage.title}>
-          <button type="button" className={`db-pipeline-stage stage-${stage.accent}`} onClick={() => navigate(stage.route)}>
+          <button type="button" className={`db-pipeline-stage stage-${stage.accent}`} disabled={!canAccessRoute(keys, stage.route)} onClick={() => navigate(stage.route)}>
             <div className="db-stage-title"><i className={`fas ${stage.icon}`} /> {stage.title}</div>
             <div className="db-stage-values">
               {stage.values.map((value) => (
@@ -359,7 +363,7 @@ const Pipeline = ({ data, loading, navigate }) => {
   );
 };
 
-const AttentionList = ({ attention, currency, loading, navigate }) => {
+const AttentionList = ({ attention, currency, loading, navigate, keys }) => {
   if (loading) return <SkeletonRows rows={5} />;
 
   const items = [
@@ -399,7 +403,7 @@ const AttentionList = ({ attention, currency, loading, navigate }) => {
   return (
     <div className="db-attention-list">
       {items.map((item) => (
-        <button type="button" key={item.key} className="db-attention-row" onClick={() => navigate(item.route)}>
+        <button type="button" key={item.key} className="db-attention-row" disabled={!canAccessRoute(keys, item.route)} onClick={() => navigate(item.route)}>
           <i className={`fas ${item.icon} attention-${item.tone}`} />
           <div>
             <strong>{item.title}</strong>
@@ -435,10 +439,11 @@ const Dashboard = () => {
 
   const { meta, kpis, charts, lists } = data;
   const currency = meta?.currency || filters.currency;
-  const isSuperAdmin = user?.role === 'super_admin';
-  const canViewReports = meta?.can_view_financial_reports ?? ['super_admin', 'admin', 'accounting'].includes(user?.role);
-  const canManageStock = ['super_admin', 'admin'].includes(user?.role);
-  const canCreateDocuments = ['super_admin', 'admin', 'sales'].includes(user?.role);
+  const { can, keys } = usePermissions();
+  const canViewMaintenance = can('document_maintenance.view');
+  const canMaintenance = canViewMaintenance || can('document_maintenance.run');
+  const canViewReports = can('report_invoice_aging.view');
+  const canManageStock = can('products.view_low_stock');
 
   useEffect(() => {
     document.title = 'Otelex | Dashboard';
@@ -446,7 +451,7 @@ const Dashboard = () => {
   }, [fetchDashboard]);
 
   useEffect(() => {
-    if (!isSuperAdmin) return;
+    if (!canViewMaintenance) return;
 
     automationService.getDocumentMaintenanceStatus()
       .then((response) => {
@@ -458,7 +463,7 @@ const Dashboard = () => {
           requestError.response?.data?.message || 'Unable to load document-check status.'
         );
       });
-  }, [isSuperAdmin]);
+  }, [canViewMaintenance]);
 
   const handleMaintenanceRun = async () => {
     setMaintenanceLoading(true);
@@ -473,8 +478,10 @@ const Dashboard = () => {
         'success'
       );
 
-      const statusResponse = await automationService.getDocumentMaintenanceStatus();
-      setMaintenance(statusResponse.data?.data || null);
+      if (canViewMaintenance) {
+        const statusResponse = await automationService.getDocumentMaintenanceStatus();
+        setMaintenance(statusResponse.data?.data || null);
+      }
       refreshDashboard();
     } catch (requestError) {
       const message = requestError.response?.data?.message || 'Document checks could not be completed.';
@@ -527,19 +534,16 @@ const Dashboard = () => {
     },
   ];
 
-  const quickActions = canCreateDocuments
-    ? [
+  const quickActions = [
         { label: 'New Invoice', icon: 'fa-file-invoice', route: '/invoices/new' },
         { label: 'New Quotation', icon: 'fa-file-pen', route: '/quotations/new' },
         { label: 'New Proforma', icon: 'fa-file-circle-check', route: '/proformas/new' },
         { label: 'Add Client', icon: 'fa-user-plus', route: '/clients' },
-      ]
-    : [
         { label: 'Record Payment', icon: 'fa-money-check-dollar', route: '/payments' },
         { label: 'Sales Report', icon: 'fa-chart-line', route: '/reports/sales' },
         { label: 'VAT Report', icon: 'fa-percent', route: '/reports/vat' },
         { label: 'Outstanding', icon: 'fa-clock', route: '/reports/outstanding' },
-      ];
+      ].filter(action => canAccessRoute(keys, action.route) && (action.label !== 'Add Client' || can('clients.create')) && (action.label !== 'Record Payment' || can('payments.record')));
 
   return (
     <div className={`main-container theme-${theme}`}>
@@ -600,7 +604,7 @@ const Dashboard = () => {
           </div>
         </motion.section>
 
-        {isSuperAdmin && (
+        {canMaintenance && (
           <motion.section
             className="db-maintenance"
             initial={{ opacity: 0, y: 12 }}
@@ -623,7 +627,7 @@ const Dashboard = () => {
               <div><strong>{maintenance?.pending?.quotations_due_for_expiry || 0}</strong><span>Quotes due</span></div>
               <div><strong>{maintenance?.pending?.proformas_due_for_expiry || 0}</strong><span>Proformas due</span></div>
             </div>
-            <button
+            <PermissionGate permission="document_maintenance.run"><button
               type="button"
               className="db-maintenance-btn"
               onClick={handleMaintenanceRun}
@@ -631,7 +635,7 @@ const Dashboard = () => {
             >
               <i className={`fas fa-rotate ${maintenanceLoading ? 'is-spinning' : ''}`} />
               {maintenanceLoading ? 'Running Checks...' : 'Run Document Checks Now'}
-            </button>
+            </button></PermissionGate>
           </motion.section>
         )}
 
@@ -648,7 +652,7 @@ const Dashboard = () => {
             <KpiCard
               key={card.label}
               {...card}
-              onClick={() => navigate(card.route)}
+              onClick={canAccessRoute(keys, card.route) ? () => navigate(card.route) : undefined}
               delay={0.04 + (index * 0.04)}
               loading={loading}
             />
@@ -683,7 +687,7 @@ const Dashboard = () => {
         </section>
 
         <Panel title={`Document Pipeline · ${periodLabel}`} icon="fa-shuffle" className="db-pipeline-panel" delay={0.14}>
-          <Pipeline data={kpis?.pipeline} loading={loading} navigate={navigate} />
+          <Pipeline data={kpis?.pipeline} loading={loading} navigate={navigate} keys={keys} />
         </Panel>
 
         <section className="db-chart-grid">
@@ -699,7 +703,7 @@ const Dashboard = () => {
           <Panel
             title="Receivables Aging"
             icon="fa-clock-rotate-left"
-            action={canViewReports ? 'View report' : 'View invoices'}
+            action={canAccessRoute(keys, outstandingRoute) ? (canViewReports ? 'View report' : 'View invoices') : null}
             onAction={() => navigate(outstandingRoute)}
             delay={0.24}
           >
@@ -707,7 +711,7 @@ const Dashboard = () => {
           </Panel>
 
           <Panel title={`Needs Attention${kpis?.alerts?.follow_up_count ? ` · ${kpis.alerts.follow_up_count}` : ''}`} icon="fa-bell" delay={0.27}>
-            <AttentionList attention={lists?.attention} currency={currency} loading={loading} navigate={navigate} />
+            <AttentionList attention={lists?.attention} currency={currency} loading={loading} navigate={navigate} keys={keys} />
           </Panel>
 
           <Panel title={`Collections by Method · ${periodLabel}`} icon="fa-credit-card" delay={0.3}>
@@ -716,13 +720,13 @@ const Dashboard = () => {
         </section>
 
         <section className="db-record-grid">
-          <Panel title="Recent Invoices" icon="fa-file-invoice" action="View all" onAction={() => navigate('/invoices')} delay={0.32}>
+          <Panel title="Recent Invoices" icon="fa-file-invoice" action={can('invoices.view') ? "View all" : null} onAction={() => navigate('/invoices')} delay={0.32}>
             {loading ? <SkeletonRows rows={5} /> : !lists?.recent_invoices?.length ? (
               <EmptyState icon="fa-file-circle-plus" title="No invoices yet" text="Your latest invoices will appear here." />
             ) : (
               <div className="db-record-list">
                 {lists.recent_invoices.map((invoice) => (
-                  <button type="button" key={invoice.id} className="db-invoice-row" onClick={() => navigate(`/invoices/${invoice.id}`)}>
+                  <PermissionGate permission="invoices.view" key={invoice.id}><button type="button" className="db-invoice-row" onClick={() => navigate(`/invoices/${invoice.id}`)}>
                     <div>
                       <strong>{invoice.invoice_number}</strong>
                       <span>{invoice.client_name}</span>
@@ -731,19 +735,19 @@ const Dashboard = () => {
                       <StatusPill status={invoice.is_overdue ? 'overdue' : invoice.status} />
                       <strong>{formatShortCurrency(invoice.total_amount, invoice.currency)}</strong>
                     </div>
-                  </button>
+                  </button></PermissionGate>
                 ))}
               </div>
             )}
           </Panel>
 
-          <Panel title="Recent Payments" icon="fa-money-check-dollar" action="View all" onAction={() => navigate('/payments')} delay={0.35}>
+          <Panel title="Recent Payments" icon="fa-money-check-dollar" action={can('payments.view') ? "View all" : null} onAction={() => navigate('/payments')} delay={0.35}>
             {loading ? <SkeletonRows rows={5} /> : !lists?.recent_payments?.length ? (
               <EmptyState icon="fa-receipt" title="No payments yet" text="Recent client payments will appear here." />
             ) : (
               <div className="db-record-list">
                 {lists.recent_payments.map((payment) => (
-                  <button type="button" key={payment.id} className="db-payment-row" onClick={() => navigate(`/invoices/${payment.invoice_id}`)}>
+                  <PermissionGate permission="invoices.view" key={payment.id}><button type="button" className="db-payment-row" onClick={() => navigate(`/invoices/${payment.invoice_id}`)}>
                     <span className="db-payment-icon"><i className="fas fa-arrow-down" /></span>
                     <div>
                       <strong>{payment.client_name}</strong>
@@ -753,47 +757,47 @@ const Dashboard = () => {
                       <strong className="db-paid-value">{formatShortCurrency(payment.amount, payment.currency)}</strong>
                       <span>{formatDate(payment.payment_date)}</span>
                     </div>
-                  </button>
+                  </button></PermissionGate>
                 ))}
               </div>
             )}
           </Panel>
 
           <div className="db-side-stack">
-            <Panel title={`Top Products · ${periodLabel}`} icon="fa-trophy" action={canViewReports ? 'View report' : 'View products'} onAction={() => navigate(canViewReports ? '/reports/top-products' : '/products')} delay={0.38}>
+            <Panel title={`Top Products · ${periodLabel}`} icon="fa-trophy" action={can('report_top_products.view') ? 'View report' : can('products.view') ? 'View products' : null} onAction={() => navigate(can('report_top_products.view') ? '/reports/top-products' : '/products')} delay={0.38}>
               {loading ? <SkeletonRows rows={4} /> : !lists?.top_products?.length ? (
                 <EmptyState icon="fa-box-open" title="No product sales" text="Completed invoice lines will appear here." />
               ) : (
                 <div className="db-top-products">
                   {lists.top_products.map((product, index) => (
-                    <button type="button" key={product.product_id} onClick={() => navigate(`/products/${product.product_id}`)}>
+                    <PermissionGate permission="products.view" key={product.product_id}><button type="button" onClick={() => navigate(`/products/${product.product_id}`)}>
                       <span className={`db-rank rank-${index + 1}`}>{index + 1}</span>
                       <div>
                         <strong>{product.product_name}</strong>
                         <span>{product.sku} · {product.total_quantity} units</span>
                       </div>
                       <b>{formatShortCurrency(product.total_revenue, currency)}</b>
-                    </button>
+                    </button></PermissionGate>
                   ))}
                 </div>
               )}
             </Panel>
 
             {canManageStock && (
-              <Panel title={`Stock Alerts${kpis?.alerts?.low_stock_count ? ` · ${kpis.alerts.low_stock_count}` : ''}`} icon="fa-boxes-stacked" action="Products" onAction={() => navigate('/products')} delay={0.41}>
+              <Panel title={`Stock Alerts${kpis?.alerts?.low_stock_count ? ` · ${kpis.alerts.low_stock_count}` : ''}`} icon="fa-boxes-stacked" action={can('products.view') ? "Products" : null} onAction={() => navigate('/products')} delay={0.41}>
                 {loading ? <SkeletonRows rows={3} /> : !lists?.low_stock_alerts?.length ? (
                   <EmptyState icon="fa-circle-check" title="Stock levels healthy" />
                 ) : (
                   <div className="db-stock-list">
                     {lists.low_stock_alerts.map((product) => (
-                      <button type="button" key={product.product_id} onClick={() => navigate(`/products/${product.product_id}`)}>
+                      <PermissionGate permission="products.view" key={product.product_id}><button type="button" onClick={() => navigate(`/products/${product.product_id}`)}>
                         <span className={`stock-indicator ${product.alert_type}`} />
                         <div>
                           <strong>{product.product_name}</strong>
                           <span>{product.sku}</span>
                         </div>
                         <b>{product.stock_quantity} left</b>
-                      </button>
+                      </button></PermissionGate>
                     ))}
                   </div>
                 )}

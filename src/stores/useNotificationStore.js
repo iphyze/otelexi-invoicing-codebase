@@ -1,5 +1,6 @@
 // stores/useNotificationStore.js
 import { create } from 'zustand';
+import { scopedBusinessState } from '../permissions/accessEpoch';
 import notificationService from '../services/notificationService';
 
 const DEFAULT_POLL_INTERVAL = 5000;
@@ -11,7 +12,7 @@ const sortNewestFirst = (items = []) => [...items].sort((a, b) => {
   return Number(b?.id || 0) - Number(a?.id || 0);
 });
 
-const useNotificationStore = create((set, get) => ({
+const useNotificationStore = create(scopedBusinessState((set, get) => ({
   // ── State ──────────────────────────────────────────────────────
   notifications:  [],
   unreadCount:    0,
@@ -180,6 +181,6 @@ const useNotificationStore = create((set, get) => ({
     set({ filter });
     return get().fetchNotifications({ filter });
   },
-}));
+})));
 
 export default useNotificationStore;

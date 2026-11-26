@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 import React, { useEffect, useMemo, useState } from 'react';
 import Header from '../../components/Header';
 import NavBar from '../../components/NavBar';
@@ -300,14 +301,14 @@ const MailSettings = () => {
                       )}
                       {!info.configured && info.message && <p className="mailset-provider-warning"><i className="fas fa-circle-info" /> {info.message}</p>}
 
-                      <button
+                      <PermissionGate permission="mail_settings.test_provider"><button
                         type="button"
                         className="mailset-test-btn"
                         onClick={() => testProvider(key)}
                         disabled={testing[key]}
                       >
                         {testing[key] ? <><span className="mailset-spinner small" /> Testing...</> : <><i className="fas fa-plug-circle-check" /> Test {provider.label}</>}
-                      </button>
+                      </button></PermissionGate>
                       <TestResult result={testResults[key]} />
                     </section>
                   );
@@ -353,17 +354,17 @@ const MailSettings = () => {
                   <div><span>Brevo</span><strong className={form.brevo_enabled ? 'ok' : ''}>{form.brevo_enabled ? 'Enabled' : 'Disabled'}</strong></div>
                   <div><span>Fallback</span><strong>{form.fallback_enabled ? PROVIDERS[form.fallback_provider]?.label : 'Off'}</strong></div>
                 </div>
-                <button type="button" className="mailset-save-btn" onClick={save} disabled={saving}>
+                <PermissionGate permission="mail_settings.update"><button type="button" className="mailset-save-btn" onClick={save} disabled={saving}>
                   {saving ? <><span className="mailset-spinner" /> Saving...</> : <><i className="fas fa-floppy-disk" /> Save Mail Settings</>}
-                </button>
+                </button></PermissionGate>
               </section>
 
               <section className={`mailset-card mailset-help theme-${theme}`}>
                 <h3><i className="fas fa-circle-info" /> Configuration</h3>
                 <p>Configure Zoho SMTP and the Brevo API key in the backend <code>.env</code>, then return here to enable and test each provider.</p>
-                <a href="/admin/mail-diagnostics" onClick={(event) => { event.preventDefault(); window.location.assign('/admin/mail-diagnostics'); }}>
+                <PermissionGate permission="mail_diagnostics.view"><a href="/admin/mail-diagnostics" onClick={(event) => { event.preventDefault(); window.location.assign('/admin/mail-diagnostics'); }}>
                   Open Mail Diagnostics <i className="fas fa-arrow-right" />
-                </a>
+                </a></PermissionGate>
               </section>
             </aside>
           </div>

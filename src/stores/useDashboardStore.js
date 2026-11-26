@@ -1,5 +1,6 @@
 // stores/useDashboardStore.js
 import { create } from 'zustand';
+import { scopedBusinessState } from '../permissions/accessEpoch';
 import api from '../services/api';
 
 const EMPTY_DATA = {
@@ -9,7 +10,7 @@ const EMPTY_DATA = {
   lists: null,
 };
 
-const useDashboardStore = create((set, get) => ({
+const useDashboardStore = create(scopedBusinessState((set, get) => ({
   data: { ...EMPTY_DATA },
   loading: false,
   refreshing: false,
@@ -68,6 +69,6 @@ const useDashboardStore = create((set, get) => ({
     error: null,
     filters: { currency: 'NGN', period: 'month' },
   }),
-}));
+})));
 
 export default useDashboardStore;

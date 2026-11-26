@@ -1,3 +1,6 @@
+import { usePermissions, usePermissionStore } from '../../permissions/usePermissions';
+import { hasPermissions } from '../../permissions/access';
+import useAuthStore from '../../stores/useAuthStore';
 // components/pdf/PDFDownloadButton.jsx
 // Reusable PDF download button for invoices, quotations, proformas and receipts.
 // Generates the PDF on explicit click and starts the browser download reliably.
@@ -71,6 +74,9 @@ const downloadBlob = (blob, filename) => {
 };
 
 const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF' }) => {
+  const permission = { invoice: "invoices.download", quotation: "quotations.download", proforma: "proformas.download", receipt: "receipts.download", credit_note: "credit_notes.download", delivery_note: "delivery_notes.download" }[type];
+  const { can } = usePermissions();
+  const allowed = Boolean(permission) && can(permission);
   const { settings, fetchSettings } = useSettingsStore();
   const { showToast } = useToastStore();
 
@@ -78,6 +84,7 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF' }
   const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
+    if (!allowed) return undefined;
     let active = true;
 
     if (settings) {
@@ -96,10 +103,10 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF' }
     return () => {
       active = false;
     };
-  }, [settings, fetchSettings]);
+  }, [settings, fetchSettings, allowed]);
 
   const handleDownload = async () => {
-    if (!doc || !ready || generating) return;
+    if (!allowed || !doc || !ready || generating) return;
 
     const pdfDocument = makeDoc(type, doc, settings);
 
@@ -108,6 +115,7 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF' }
       return;
     }
 
+    const accountId = String(useAuthStore.getState().user?.id);
     setGenerating(true);
 
     try {
@@ -117,7 +125,7 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF' }
         throw new Error('Generated PDF was empty.');
       }
 
-      downloadBlob(blob, pdfDocument.filename);
+      if (String(useAuthStore.getState().user?.id) === accountId && usePermissionStore.getState().accountId === accountId && hasPermissions(usePermissionStore.getState().keys, permission)) downloadBlob(blob, pdfDocument.filename);
     } catch (error) {
       console.error(`Failed to generate ${type || 'document'} PDF:`, error);
       showToast(
@@ -135,6 +143,7 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF' }
     }
   };
 
+  if (!allowed) return null;
   const unavailable = !doc || !ready;
 
   return (

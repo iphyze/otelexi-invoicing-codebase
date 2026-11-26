@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 // pages/quotations/LineItemsBuilder.jsx
 import React, { useState, useEffect, useRef } from 'react';
 import useThemeStore from '../../stores/useThemeStore';
@@ -151,14 +152,14 @@ const ProductSearch = ({ onSelect, theme, onProductCreated }) => {
             </button>
           )}
         </div>
-        <button
+        <PermissionGate permission="products.create"><button
           type="button"
           className="ps-new-btn"
           onClick={() => setProductModalOpen(true)}
           title="Create a new product without leaving this page"
         >
           <i className="fas fa-plus" /> New
-        </button>
+        </button></PermissionGate>
       </div>
 
       {/* Inline product creation modal */}

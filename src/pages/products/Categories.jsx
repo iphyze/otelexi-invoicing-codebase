@@ -1,3 +1,5 @@
+import PermissionGate from '../../components/PermissionGate';
+import { usePermissions } from '../../permissions/usePermissions';
 // pages/products/Categories.jsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import NavBar from '../../components/NavBar';
@@ -6,7 +8,6 @@ import PageNav from '../../components/PageNav';
 import useThemeStore from '../../stores/useThemeStore';
 import useProductStore from '../../stores/useProductStore';
 import useToastStore from '../../stores/useToastStore';
-import useAuthStore from '../../stores/useAuthStore';
 import SelectInput from '../../components/SelectInput';
 import ConfirmModal from '../../components/modals/ConfirmModal';
 import { CategoryFormModal } from './ProductModals';
@@ -46,7 +47,7 @@ const EmptyState = ({ onNew, error, onRetry, theme }) => (
     <div className="cat-empty-actions">
       {error
         ? <button className="cat-empty-btn primary" onClick={onRetry}><i className="fas fa-rotate-right" /> Retry</button>
-        : <button className="cat-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> Add Category</button>
+        : <PermissionGate permission="categories.create"><button className="cat-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> Add Category</button></PermissionGate>
       }
     </div>
   </div>
@@ -56,8 +57,8 @@ const EmptyState = ({ onNew, error, onRetry, theme }) => (
 const Categories = () => {
   const { theme } = useThemeStore();
   const { showToast } = useToastStore();
-  const { user } = useAuthStore();
-  const isSuperAdmin = user?.role === 'super_admin';
+  const { can } = usePermissions();
+  const canDeleteCategories = can('categories.delete');
   const [nav, setNav] = useState(false);
 
   const {
@@ -166,25 +167,25 @@ const Categories = () => {
               <div className="cat-toolbar-right">
                 <SelectInput options={SORT_OPTS} value={catFilters.sortBy} onChange={(v) => setCatFilter('sortBy', v)} className="cat-filter-select" />
                 <SelectInput options={LIMIT_OPTS} value={catFilters.limit} onChange={(v) => setCatFilter('limit', Number(v))} className="cat-filter-select" />
-                <button
+                <PermissionGate permission="categories.create"><button
                   className="cat-btn-primary"
                   onClick={() => setModal({ open: true, data: null })}
                   type="button"
                 >
                   <i className="fas fa-plus" /> New Category
-                </button>
+                </button></PermissionGate>
               </div>
             </div>
 
             {/* ── Bulk Bar ── */}
-            {selectedCatIds.length > 0 && isSuperAdmin && (
+            {selectedCatIds.length > 0 && canDeleteCategories && (
               <div className={`cat-bulk-bar theme-${theme}`}>
                 <span className="cat-bulk-count"><i className="fas fa-square-check" /> {selectedCatIds.length} selected</span>
                 <div className="cat-bulk-actions">
-                  <button className="cat-bulk-btn danger"
+                  <PermissionGate permission="categories.delete"><button className="cat-bulk-btn danger"
                     onClick={() => setConfirm({ open: true, ids: selectedCatIds })} type="button">
                     <i className="fas fa-trash" /> Delete
-                  </button>
+                  </button></PermissionGate>
                   <button className="cat-bulk-btn neutral" onClick={clearCatSelection} type="button">
                     <i className="fas fa-xmark" /> Clear
                   </button>
@@ -198,12 +199,12 @@ const Categories = () => {
                 <thead>
                   <tr>
                     <th className="cat-th cat-th-check">
-                      <label className="cat-check-label">
+                      {can('categories.delete') && (<label className="cat-check-label">
                         <input type="checkbox" className="cat-check-input"
                           checked={allSelected}
                           onChange={() => toggleSelectAllCats(allIds)} />
                         <span className="cat-check-box" />
-                      </label>
+                      </label>)}
                     </th>
                     <th className="cat-th sortable" onClick={() => {
                       if (catFilters.sortBy === 'name') setCatFilter('sortOrder', catFilters.sortOrder === 'ASC' ? 'DESC' : 'ASC');
@@ -234,12 +235,12 @@ const Categories = () => {
                     categories.map((cat) => (
                       <tr key={cat.id} className={`cat-row ${selectedCatIds.includes(cat.id) ? 'is-selected' : ''}`}>
                         <td>
-                          <label className="cat-check-label">
+                          {can('categories.delete') && (<label className="cat-check-label">
                             <input type="checkbox" className="cat-check-input"
                               checked={selectedCatIds.includes(cat.id)}
                               onChange={() => toggleSelectCat(cat.id)} />
                             <span className="cat-check-box" />
-                          </label>
+                          </label>)}
                         </td>
                         <td>
                           <div className="cat-name-cell">
@@ -264,11 +265,11 @@ const Categories = () => {
                         </td>
                         <td>
                           <div className="cat-row-actions">
-                            <button className="cat-action-btn edit" title="Edit"
+                            <PermissionGate permission="categories.update"><button className="cat-action-btn edit" title="Edit"
                               onClick={() => setModal({ open: true, data: cat })}>
                               <i className="fas fa-pen" />
-                            </button>
-                            {isSuperAdmin && <button
+                            </button></PermissionGate>
+                            {canDeleteCategories && <PermissionGate permission="categories.delete"><button
                               className="cat-action-btn delete"
                               title={cat.total_product_count > 0 ? 'Cannot delete: has linked products' : 'Delete'}
                               onClick={() => {
@@ -280,7 +281,7 @@ const Categories = () => {
                               }}
                             >
                               <i className="fas fa-trash" />
-                            </button>}
+                            </button></PermissionGate>}
                           </div>
                         </td>
                       </tr>

@@ -4,7 +4,8 @@ import './App.css';
 import './Responsive.css';
 import './assets/fontawesome/css/all.css';
 import ProtectedRoute from './components/ProtectedRoute';
-import RoleRoute from './components/RoleRoute';
+import PermissionRoute from './components/PermissionRoute';
+import { usePermissionBootstrap } from './permissions/usePermissions';
 import Toast from './components/Toast';
 import SessionTimeoutManager from './components/SessionTimeoutManager';
 import MfaOnboardingPrompt from './components/MfaOnboardingPrompt';
@@ -39,6 +40,7 @@ import SingleInvoice from "./pages/invoices/SingleInvoice";
 import EditInvoice from "./pages/invoices/EditInvoice";
 import CompanySettings from "./pages/settings/CompanySettings";
 import Users from "./pages/users/Users";
+import EditUser from "./pages/users/EditUser";
 import Profile from "./pages/users/Profile";
 import SalesSummary from "./pages/reports/SalesSummary";
 import TopProducts from "./pages/reports/TopProducts";
@@ -64,6 +66,7 @@ import PwaInstallPrompt from './components/pwa/PwaInstallPrompt';
 
 
 const App = () => {
+  usePermissionBootstrap();
   const initializeAuth = useAuthStore((state) => state.initialize);
 
   useEffect(() => {
@@ -86,67 +89,68 @@ const App = () => {
         <Route path="/customer-portal/:token" element={<CustomerPortalPublic />} />
 
         {/* Dashboard is already protected, that's good */}
-        <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/" element={<ProtectedRoute><PermissionRoute path="/"><Dashboard /></PermissionRoute></ProtectedRoute>} />
 
         {/* Client Routes - Protected */}
-        <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
-        <Route path="/clients/:id" element={<ProtectedRoute><SingleClient /></ProtectedRoute>} />
+        <Route path="/clients" element={<ProtectedRoute><PermissionRoute path="/clients"><Clients /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/clients/:id" element={<ProtectedRoute><PermissionRoute path="/clients/:id"><SingleClient /></PermissionRoute></ProtectedRoute>} />
 
         {/* Products Routes - Protected */}
-        <Route path="/products" element={<ProtectedRoute><Products /></ProtectedRoute>} />
-        <Route path="/products/import" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin', 'admin']}><ProductImport /></RoleRoute></ProtectedRoute>} />
-        <Route path="/products/categories" element={<ProtectedRoute><Categories /></ProtectedRoute>} />
-        <Route path="/products/:id" element={<ProtectedRoute><SingleProduct /></ProtectedRoute>} />
+        <Route path="/products" element={<ProtectedRoute><PermissionRoute path="/products"><Products /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/products/import" element={<ProtectedRoute><PermissionRoute path="/products/import"><ProductImport /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/products/categories" element={<ProtectedRoute><PermissionRoute path="/products/categories"><Categories /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/products/:id" element={<ProtectedRoute><PermissionRoute path="/products/:id"><SingleProduct /></PermissionRoute></ProtectedRoute>} />
 
         {/* Quotations Routes - NEEDS PROTECTION */}
-        <Route path="/quotations" element={<ProtectedRoute><Quotations/></ProtectedRoute>} />
-        <Route path="/quotations/new" element={<ProtectedRoute><CreateQuotation /></ProtectedRoute>} />
-        <Route path="/quotations/:id" element={<ProtectedRoute><SingleQuotation /></ProtectedRoute>} />
-        <Route path="/quotations/:id/edit" element={<ProtectedRoute><EditQuotation /></ProtectedRoute>} />
-        <Route path="/quotations/:id/preview" element={<ProtectedRoute><PreviewQuotation /></ProtectedRoute>} />
+        <Route path="/quotations" element={<ProtectedRoute><PermissionRoute path="/quotations"><Quotations/></PermissionRoute></ProtectedRoute>} />
+        <Route path="/quotations/new" element={<ProtectedRoute><PermissionRoute path="/quotations/new"><CreateQuotation /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/quotations/:id" element={<ProtectedRoute><PermissionRoute path="/quotations/:id"><SingleQuotation /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/quotations/:id/edit" element={<ProtectedRoute><PermissionRoute path="/quotations/:id/edit"><EditQuotation /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/quotations/:id/preview" element={<ProtectedRoute><PermissionRoute path="/quotations/:id/preview"><PreviewQuotation /></PermissionRoute></ProtectedRoute>} />
 
         {/* Proformas Routes - NEEDS PROTECTION */}
-        <Route path="/proformas"          element={<ProtectedRoute><Proformas /></ProtectedRoute>} />
-        <Route path="/proformas/new"      element={<ProtectedRoute><CreateProforma /></ProtectedRoute>} />
-        <Route path="/proformas/:id"      element={<ProtectedRoute><SingleProforma /></ProtectedRoute>} />
-        <Route path="/proformas/:id/edit" element={<ProtectedRoute><EditProforma /></ProtectedRoute>} />
-        <Route path="/proformas/:id/preview" element={<ProtectedRoute><PreviewProforma /></ProtectedRoute>} />
+        <Route path="/proformas"          element={<ProtectedRoute><PermissionRoute path="/proformas"><Proformas /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/proformas/new"      element={<ProtectedRoute><PermissionRoute path="/proformas/new"><CreateProforma /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/proformas/:id"      element={<ProtectedRoute><PermissionRoute path="/proformas/:id"><SingleProforma /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/proformas/:id/edit" element={<ProtectedRoute><PermissionRoute path="/proformas/:id/edit"><EditProforma /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/proformas/:id/preview" element={<ProtectedRoute><PermissionRoute path="/proformas/:id/preview"><PreviewProforma /></PermissionRoute></ProtectedRoute>} />
 
         {/* Invoices - NEEDS PROTECTION */}
-        <Route path="/invoices"            element={<ProtectedRoute><Invoices /></ProtectedRoute>} />
-        <Route path="/invoices/new"        element={<ProtectedRoute><CreateInvoice /></ProtectedRoute>} />
-        <Route path="/payments" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin', 'admin', 'accounting']}><Payments /></RoleRoute></ProtectedRoute>} />
-        <Route path="/payment-links" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin', 'admin', 'accounting']}><PaymentLinks /></RoleRoute></ProtectedRoute>} />
-        <Route path="/customer-portal-links" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin', 'admin', 'accounting']}><CustomerPortalLinks /></RoleRoute></ProtectedRoute>} />
+        <Route path="/invoices"            element={<ProtectedRoute><PermissionRoute path="/invoices"><Invoices /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/invoices/new"        element={<ProtectedRoute><PermissionRoute path="/invoices/new"><CreateInvoice /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/payments" element={<ProtectedRoute><PermissionRoute path="/payments"><Payments /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/payment-links" element={<ProtectedRoute><PermissionRoute path="/payment-links"><PaymentLinks /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/customer-portal-links" element={<ProtectedRoute><PermissionRoute path="/customer-portal-links"><CustomerPortalLinks /></PermissionRoute></ProtectedRoute>} />
         <Route path="/invoices/payments" element={<Navigate to="/payments" replace />} />
-        <Route path="/delivery-notes" element={<ProtectedRoute><DeliveryNotes /></ProtectedRoute>} />
-        <Route path="/delivery-notes/:id" element={<ProtectedRoute><SingleDeliveryNote /></ProtectedRoute>} />
-        <Route path="/invoices/:id"        element={<ProtectedRoute><SingleInvoice /></ProtectedRoute>} />
-        <Route path="/invoices/:id/edit"   element={<ProtectedRoute><EditInvoice /></ProtectedRoute>} />
-        <Route path="/invoices/:id/preview" element={<ProtectedRoute><PreviewInvoice /></ProtectedRoute>} />
+        <Route path="/delivery-notes" element={<ProtectedRoute><PermissionRoute path="/delivery-notes"><DeliveryNotes /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/delivery-notes/:id" element={<ProtectedRoute><PermissionRoute path="/delivery-notes/:id"><SingleDeliveryNote /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/invoices/:id"        element={<ProtectedRoute><PermissionRoute path="/invoices/:id"><SingleInvoice /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/invoices/:id/edit"   element={<ProtectedRoute><PermissionRoute path="/invoices/:id/edit"><EditInvoice /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/invoices/:id/preview" element={<ProtectedRoute><PermissionRoute path="/invoices/:id/preview"><PreviewInvoice /></PermissionRoute></ProtectedRoute>} />
 
         {/* Inventory control */}
-        <Route path="/inventory/stock-movements" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin', 'admin', 'accounting']}><StockMovements /></RoleRoute></ProtectedRoute>} />
+        <Route path="/inventory/stock-movements" element={<ProtectedRoute><PermissionRoute path="/inventory/stock-movements"><StockMovements /></PermissionRoute></ProtectedRoute>} />
 
         {/* Administration controls */}
-        <Route path="/admin/audit-logs" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin']}><AuditLogs /></RoleRoute></ProtectedRoute>} />
-        <Route path="/admin/mail-diagnostics" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin']}><MailDiagnostics /></RoleRoute></ProtectedRoute>} />
-        <Route path="/admin/mail-settings" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin']}><MailSettings /></RoleRoute></ProtectedRoute>} />
-        <Route path="/admin/security-settings" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin']}><SecuritySettings /></RoleRoute></ProtectedRoute>} />
-        <Route path="/settings/company" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin']}><CompanySettings /></RoleRoute></ProtectedRoute>} />
-        <Route path="/settings/users"   element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin']}><Users /></RoleRoute></ProtectedRoute>} />
-        <Route path="/profile"          element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/admin/audit-logs" element={<ProtectedRoute><PermissionRoute path="/admin/audit-logs"><AuditLogs /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/admin/mail-diagnostics" element={<ProtectedRoute><PermissionRoute path="/admin/mail-diagnostics"><MailDiagnostics /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/admin/mail-settings" element={<ProtectedRoute><PermissionRoute path="/admin/mail-settings"><MailSettings /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/admin/security-settings" element={<ProtectedRoute><PermissionRoute path="/admin/security-settings"><SecuritySettings /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/settings/company" element={<ProtectedRoute><PermissionRoute path="/settings/company"><CompanySettings /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/settings/users"   element={<ProtectedRoute><PermissionRoute path="/settings/users"><Users /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/settings/users/:id/edit" element={<ProtectedRoute><PermissionRoute path="/settings/users/:id/edit"><EditUser /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/profile"          element={<ProtectedRoute><PermissionRoute path="/profile"><Profile /></PermissionRoute></ProtectedRoute>} />
 
         {/* Reports - NEEDS PROTECTION */}
-        <Route path="/reports/sales"         element={<ProtectedRoute><SalesSummary /></ProtectedRoute>} />
-        <Route path="/reports/top-products"  element={<ProtectedRoute><TopProducts /></ProtectedRoute>} />
-        <Route path="/reports/vat"           element={<ProtectedRoute><VatReport /></ProtectedRoute>} />
-        <Route path="/reports/staff"         element={<ProtectedRoute><StaffPerformance /></ProtectedRoute>} />
-        <Route path="/reports/outstanding"   element={<ProtectedRoute><Outstanding /></ProtectedRoute>} />
-        <Route path="/reports/stock-levels"  element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin', 'admin', 'accounting']}><StockLevels /></RoleRoute></ProtectedRoute>} />
-        <Route path="/reports/client-statement" element={<ProtectedRoute><RoleRoute allowedRoles={['super_admin', 'admin', 'accounting']}><ClientStatement /></RoleRoute></ProtectedRoute>} />
+        <Route path="/reports/sales"         element={<ProtectedRoute><PermissionRoute path="/reports/sales"><SalesSummary /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/reports/top-products"  element={<ProtectedRoute><PermissionRoute path="/reports/top-products"><TopProducts /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/reports/vat"           element={<ProtectedRoute><PermissionRoute path="/reports/vat"><VatReport /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/reports/staff"         element={<ProtectedRoute><PermissionRoute path="/reports/staff"><StaffPerformance /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/reports/outstanding"   element={<ProtectedRoute><PermissionRoute path="/reports/outstanding"><Outstanding /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/reports/stock-levels"  element={<ProtectedRoute><PermissionRoute path="/reports/stock-levels"><StockLevels /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/reports/client-statement" element={<ProtectedRoute><PermissionRoute path="/reports/client-statement"><ClientStatement /></PermissionRoute></ProtectedRoute>} />
 
-        <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+        <Route path="/notifications" element={<ProtectedRoute><PermissionRoute path="/notifications"><Notifications /></PermissionRoute></ProtectedRoute>} />
 
 
         <Route path="*" element={<NotFound />} />

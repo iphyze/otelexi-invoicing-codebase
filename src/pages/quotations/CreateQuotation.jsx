@@ -1,3 +1,5 @@
+import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
+import PermissionGate from '../../components/PermissionGate';
 // pages/quotations/CreateQuotation.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -104,6 +106,7 @@ const CreateQuotation = () => {
         discount_type:  form.discount_type,
         discount_value: Number(form.discount_value) || 0,
         notes:          form.notes || null,
+        bank_account_id: form.bank_account_id,
         items: items.map((item, idx) => ({
           product_id:     item.product_id || null,
           description:    item.description,
@@ -174,14 +177,14 @@ const CreateQuotation = () => {
                       <i className="fas fa-xmark" />
                     </button>
                   )}
-                  <button
+                  <PermissionGate permission="clients.create"><button
                     type="button"
                     className="qf-new-btn"
                     onClick={() => setClientModalOpen(true)}
                     title="Add a new client without leaving this page"
                   >
                     <i className="fas fa-plus" /> New
-                  </button>
+                  </button></PermissionGate>
                 </div>
                 {errors.client_id && <span className="qf-error"><i className="fas fa-circle-exclamation" /> {errors.client_id}</span>}
               </div>
@@ -209,7 +212,7 @@ const CreateQuotation = () => {
               </div>
 
               {/* Currency + Exchange Rate */}
-              <div className="qf-grid-2">
+              <div className="qf-grid-2 qf-currency-row">
                 <div className="qf-field">
                   <label className="qf-label">Currency</label>
                   <SelectInput
@@ -233,6 +236,7 @@ const CreateQuotation = () => {
                 )}
               </div>
 
+
               {/* Notes */}
               <div className="qf-field">
                 <label className="qf-label">Notes <span className="qf-hint">Optional</span></label>
@@ -244,6 +248,8 @@ const CreateQuotation = () => {
                   onChange={(e) => setField('notes', e.target.value)}
                 />
               </div>
+
+              <DocumentBankSelector value={form.bank_account_id} onChange={(v) => setField('bank_account_id', v)} />
             </div>
 
             {/* Line Items Card */}

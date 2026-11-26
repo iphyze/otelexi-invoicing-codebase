@@ -1,3 +1,6 @@
+import ReturnToDraft from '../../components/documents/ReturnToDraft';
+import { usePermissions } from '../../permissions/usePermissions';
+import PermissionGate from '../../components/PermissionGate';
 // pages/quotations/Quotations.jsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +11,6 @@ import PageNav from '../../components/PageNav';
 import useThemeStore from '../../stores/useThemeStore';
 import useQuotationStore from '../../stores/useQuotationStore';
 import useToastStore from '../../stores/useToastStore';
-import useAuthStore from '../../stores/useAuthStore';
 import SelectInput from '../../components/SelectInput';
 import DatePicker from '../../components/DatePicker';
 import ConfirmModal from '../../components/modals/ConfirmModal';
@@ -107,7 +109,7 @@ const EmptyState = ({ onNew, error, onRetry, theme }) => (
     <div className="qt-empty-actions">
       {error
         ? <button className="qt-empty-btn primary" onClick={onRetry}><i className="fas fa-rotate-right" /> Retry</button>
-        : <button className="qt-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> New Quotation</button>
+        : <PermissionGate permission="quotations.create"><button className="qt-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> New Quotation</button></PermissionGate>
       }
     </div>
   </div>
@@ -115,10 +117,10 @@ const EmptyState = ({ onNew, error, onRetry, theme }) => (
 
 // ── Main ──────────────────────────────────────────────────────────
 const Quotations = () => {
+  const { can } = usePermissions();
   const { theme } = useThemeStore();
   const navigate = useNavigate();
   const { showToast } = useToastStore();
-  const { user } = useAuthStore();
 
   const {
     quotations, meta, filters, loading, error,
@@ -126,7 +128,7 @@ const Quotations = () => {
     fetchQuotations, setFilter, clearFilters, fetchStats,
     toggleSelect, toggleSelectAll, clearSelection,
     deleteQuotations, sendQuotation, acceptQuotation,
-    rejectQuotation, reopenQuotation,
+    rejectQuotation,
     convertToProforma, convertToInvoice,
     downloadQuotationsExcel,
   } = useQuotationStore();
@@ -161,10 +163,6 @@ const Quotations = () => {
         case 'accept':
           await acceptQuotation(id);
           showToast('Quotation accepted.', 'success');
-          break;
-        case 'reopen':
-          await reopenQuotation(id);
-          showToast('Quotation reopened to draft.', 'success');
           break;
         case 'convert-proforma': {
           const result = await convertToProforma(id);
@@ -216,8 +214,8 @@ const Quotations = () => {
     } finally { setActionLoading(false); }
   };
 
-  const allIds = quotations.filter((q) => q.status === 'draft').map((q) => q.id);
-  const allSelected = selectedIds.length === allIds.length && allIds.length > 0;
+  const allIds = quotations.map((q) => q.id);
+  const allSelected = allIds.length > 0 && allIds.every(id => selectedIds.includes(id));
   const totalPages = meta?.total_pages || 1;
   const currentPage = filters.page;
 
@@ -233,10 +231,9 @@ const Quotations = () => {
   };
 
   const confirmConfig = {
-    delete: { title: 'Delete Quotation(s)', msg: `Permanently delete ${confirm.ids?.length} draft quotation(s)?`, btn: 'Yes, Delete', variant: 'danger' },
+    delete: { title: 'Delete Quotation(s)', msg: `Permanently delete ${confirm.ids?.length} selected document(s), including any converted descendants, payments, receipts, credit notes, refunds, delivery notes and links? Stock and source status will be rolled back. This does not refund money, recall emails or retrieve delivered goods. Confirm only after reconciling external activity. This cannot be undone.`, btn: 'Delete & Roll Back', variant: 'danger' },
     send: { title: 'Email Quotation PDF', msg: 'Email this quotation as a PDF attachment to the client email on file? It will be marked as sent after successful delivery.', btn: 'Send with PDF', variant: 'primary' },
     accept: { title: 'Accept Quotation', msg: 'Mark this quotation as accepted for workflow tracking? Acceptance is optional for conversion.', btn: 'Accept', variant: 'success' },
-    reopen: { title: 'Reopen Quotation', msg: 'Reopen this rejected quotation back to draft for editing?', btn: 'Reopen', variant: 'warning' },
     'convert-proforma': { title: 'Convert to Proforma', msg: quotationConversionMessage(confirm.sourceStatus, 'proforma'), btn: 'Convert to Proforma', variant: 'primary' },
     'convert-invoice': { title: 'Convert to Invoice', msg: quotationConversionMessage(confirm.sourceStatus, 'invoice'), btn: 'Convert to Invoice', variant: 'success' },
   };
@@ -318,23 +315,23 @@ const Quotations = () => {
             <div className="qt-toolbar-right">
               <SelectInput options={SORT_OPTS} value={filters.sortBy} onChange={(v) => setFilter('sortBy', v)} className="qt-filter-sel" />
               <SelectInput options={LIMIT_OPTS} value={filters.limit} onChange={(v) => setFilter('limit', Number(v))} className="qt-filter-sel" />
-              <button className="qt-btn-dl" onClick={downloadQuotationsExcel} type="button" disabled={!quotations.length} title="Export">
+              <PermissionGate permission="quotations.export"><button className="qt-btn-dl" onClick={downloadQuotationsExcel} type="button" disabled={!quotations.length} title="Export">
                 <i className="fas fa-file-excel" /> Export
-              </button>
-              <button className="qt-btn-primary" onClick={() => navigate('/quotations/new')} type="button">
+              </button></PermissionGate>
+              <PermissionGate permission="quotations.create"><button className="qt-btn-primary" onClick={() => navigate('/quotations/new')} type="button">
                 <i className="fas fa-plus" /> New Quotation
-              </button>
+              </button></PermissionGate>
             </div>
           </div>
 
           {/* Bulk bar */}
-          {selectedIds.length > 0 && (
+          {selectedIds.length > 0 && can('quotations.delete') && (
             <div className={`qt-bulk-bar theme-${theme}`}>
               <span className="qt-bulk-count"><i className="fas fa-square-check" /> {selectedIds.length} selected</span>
               <div className="qt-bulk-actions">
-                <button className="qt-bulk-btn danger" onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
+                <PermissionGate permission="quotations.delete"><button className="qt-bulk-btn danger" onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
                   <i className="fas fa-trash" /> Delete
-                </button>
+                </button></PermissionGate>
                 <button className="qt-bulk-btn neutral" onClick={clearSelection} type="button">
                   <i className="fas fa-xmark" /> Clear
                 </button>
@@ -348,10 +345,10 @@ const Quotations = () => {
               <thead>
                 <tr>
                   <th className="qt-th qt-th-check">
-                    <label className="qt-check-label">
+                    {can('quotations.delete') && (<label className="qt-check-label">
                       <input type="checkbox" className="qt-check-input" checked={allSelected} onChange={() => toggleSelectAll(allIds)} />
                       <span className="qt-check-box" />
-                    </label>
+                    </label>)}
                   </th>
                   <th className="qt-th">Quotation #</th>
                   <th className="qt-th">Client</th>
@@ -389,8 +386,7 @@ const Quotations = () => {
                   quotations.map((q) => (
                     <tr key={q.id} className={`qt-row ${selectedIds.includes(q.id) ? 'is-selected' : ''}`}>
                       <td>
-                        {q.status === 'draft' && (
-                          <label className="qt-check-label">
+                        {can('quotations.delete') && (<label className="qt-check-label">
                             <input type="checkbox" className="qt-check-input"
                               checked={selectedIds.includes(q.id)}
                               onChange={() => toggleSelect(q.id)} />
@@ -441,52 +437,48 @@ const Quotations = () => {
                           <button className="qt-action-btn view" title="View" onClick={() => navigate(`/quotations/${q.id}`)}>
                             <i className="fas fa-eye" />
                           </button>
+                          <PermissionGate permission="quotations.delete"><button className="qt-action-btn delete" title="Delete" onClick={() => setConfirm({ open: true, type: 'delete', ids: [q.id] })}>
+                                <i className="fas fa-trash" />
+                              </button></PermissionGate>
                           {q.status === 'draft' && (
                             <>
-                              <button className="qt-action-btn edit" title="Edit" onClick={() => navigate(`/quotations/${q.id}/edit`)}>
+                              <PermissionGate permission="quotations.update"><button className="qt-action-btn edit" title="Edit" onClick={() => navigate(`/quotations/${q.id}/edit`)}>
                                 <i className="fas fa-pen" />
-                              </button>
-                              <button className="qt-action-btn send" title="Email PDF" onClick={() => setConfirm({ open: true, type: 'send', id: q.id })}>
+                              </button></PermissionGate>
+                              <PermissionGate permission="quotations.send"><button className="qt-action-btn send" title="Email PDF" onClick={() => setConfirm({ open: true, type: 'send', id: q.id })}>
                                 <i className="fas fa-paper-plane" />
-                              </button>
-                              <button className="qt-action-btn delete" title="Delete" onClick={() => setConfirm({ open: true, type: 'delete', ids: [q.id] })}>
-                                <i className="fas fa-trash" />
-                              </button>
+                              </button></PermissionGate>
                             </>
                           )}
                           {q.status === 'sent' && (
                             <>
-                              <button className="qt-action-btn accept" title="Accept" onClick={() => setConfirm({ open: true, type: 'accept', id: q.id })}>
+                              <PermissionGate permission="quotations.accept"><button className="qt-action-btn accept" title="Accept" onClick={() => setConfirm({ open: true, type: 'accept', id: q.id })}>
                                 <i className="fas fa-circle-check" />
-                              </button>
-                              <button className="qt-action-btn reject" title="Reject" onClick={() => setRejectOpen({ open: true, id: q.id, number: q.quotation_number })}>
+                              </button></PermissionGate>
+                              <PermissionGate permission="quotations.reject"><button className="qt-action-btn reject" title="Reject" onClick={() => setRejectOpen({ open: true, id: q.id, number: q.quotation_number })}>
                                 <i className="fas fa-circle-xmark" />
-                              </button>
+                              </button></PermissionGate>
                             </>
                           )}
                           {!q.is_expired && ['draft', 'sent', 'accepted'].includes(q.status) && (
                             <>
-                              <button
+                              <PermissionGate permission="quotations.convert_proforma"><button
                                 className="qt-action-btn proforma"
                                 title="Convert to Proforma"
                                 onClick={() => setConfirm({ open: true, type: 'convert-proforma', id: q.id, sourceStatus: q.status })}
                               >
                                 <i className="fas fa-file-circle-check" />
-                              </button>
-                              <button
+                              </button></PermissionGate>
+                              <PermissionGate permission="quotations.convert_invoice"><button
                                 className="qt-action-btn invoice"
                                 title="Convert to Invoice"
                                 onClick={() => setConfirm({ open: true, type: 'convert-invoice', id: q.id, sourceStatus: q.status })}
                               >
                                 <i className="fas fa-file-invoice" />
-                              </button>
+                              </button></PermissionGate>
                             </>
                           )}
-                          {q.status === 'rejected' && (
-                            <button className="qt-action-btn reopen" title="Reopen" onClick={() => setConfirm({ open: true, type: 'reopen', id: q.id })}>
-                              <i className="fas fa-rotate-left" />
-                            </button>
-                          )}
+                          <ReturnToDraft kind="quotation" document={q} className="qt-action-btn reopen" compact />
                         </div>
                       </td>
                     </tr>

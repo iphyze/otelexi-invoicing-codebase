@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 // pages/clients/ClientModals.jsx
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -46,7 +47,7 @@ const Toggle = ({ checked, onChange, label, note }) => (
 
 // ── Slide-over shell ──────────────────────────────────────────────
 
-const SlideOver = ({ open, onClose, disabled = false, title, subtitle, children, theme }) => {
+export const SlideOver = ({ open, onClose, disabled = false, title, subtitle, children, theme }) => {
   const [mounted, setMounted] = useState(false);
   const [active, setActive] = useState(false);
   const timerRef = useRef(null);
@@ -164,7 +165,7 @@ const validateClient = (form) => {
   return e;
 };
 
-export const ClientFormModal = ({ open, onClose, client = null }) => {
+const ClientFormModalInner = ({ open, onClose, client = null }) => {
   const { theme } = useThemeStore();
   const { createClient, editClient } = useClientStore();
   const { showToast } = useToastStore();
@@ -309,7 +310,7 @@ const validateContact = (form) => {
   return e;
 };
 
-export const ContactFormModal = ({ open, onClose, contact = null, preselectedClientId = null }) => {
+const ContactFormModalInner = ({ open, onClose, contact = null, preselectedClientId = null }) => {
   const { theme } = useThemeStore();
   const { createContact, editContact } = useClientStore();
   const { showToast } = useToastStore();
@@ -453,5 +454,18 @@ export const ContactFormModal = ({ open, onClose, contact = null, preselectedCli
     </SlideOver>
   );
 };
+
+
+export const ClientFormModal = (props) => (
+  <PermissionGate permission={props.client ? "clients.update" : "clients.create"}>
+    <ClientFormModalInner {...props} />
+  </PermissionGate>
+);
+
+export const ContactFormModal = (props) => (
+  <PermissionGate permission={props.contact ? "client_contacts.update" : "client_contacts.create"}>
+    <ContactFormModalInner {...props} />
+  </PermissionGate>
+);
 
 export default { ClientFormModal, ContactFormModal };

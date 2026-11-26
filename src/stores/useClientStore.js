@@ -1,5 +1,6 @@
 // stores/useClientStore.js
 import { create } from 'zustand';
+import { scopedBusinessState, assertCurrentAccess } from '../permissions/accessEpoch';
 import { persist } from 'zustand/middleware';
 import clientService from '../services/clientService';
 import { getPaymentTermLabel } from '../utils/paymentTerms';
@@ -16,7 +17,7 @@ const DEFAULT_CONTACT_FILTERS = {
 
 const useClientStore = create(
   persist(
-    (set, get) => ({
+    scopedBusinessState((set, get, _store, epoch) => ({
       clients: [], meta: null, filters: { ...DEFAULT_FILTERS },
       loading: false, error: null,
       selectedClient: null, singleLoading: false,
@@ -198,9 +199,11 @@ const useClientStore = create(
           XLSX.utils.book_append_sheet(wb, wsContacts, 'Contacts');
         }
 
+        assertCurrentAccess(epoch);
+
         XLSX.writeFile(wb, 'Otelex_Clients.xlsx');
       },
-    }),
+    })),
     {
       name: 'client-store',
       partialize: (s) => ({ filters: s.filters, contactFilters: s.contactFilters }),

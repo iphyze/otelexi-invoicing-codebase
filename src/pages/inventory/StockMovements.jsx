@@ -1,3 +1,4 @@
+import { usePermissions } from '../../permissions/usePermissions';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import Header from '../../components/Header';
@@ -6,7 +7,6 @@ import PageNav from '../../components/PageNav';
 import SelectInput from '../../components/SelectInput';
 import DatePicker from '../../components/DatePicker';
 import useThemeStore from '../../stores/useThemeStore';
-import useAuthStore from '../../stores/useAuthStore';
 import useToastStore from '../../stores/useToastStore';
 import inventoryService from '../../services/inventoryService';
 import productService from '../../services/productService';
@@ -142,7 +142,6 @@ const StockAdjustmentModal = ({ open, onClose, onSaved, theme }) => {
 
 const StockMovements = () => {
   const { theme } = useThemeStore();
-  const { user } = useAuthStore();
   const [nav, setNav] = useState(false);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [searchValue, setSearchValue] = useState('');
@@ -152,7 +151,8 @@ const StockMovements = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showAdjust, setShowAdjust] = useState(false);
-  const canAdjust = ['super_admin', 'admin'].includes(user?.role);
+  const { can } = usePermissions();
+  const canAdjust = can('inventory.adjust_stock');
 
   const loadMovements = useCallback(async () => {
     setLoading(true);

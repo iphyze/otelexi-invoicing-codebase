@@ -1,0 +1,25 @@
+.qf-bank-section { display:flex; flex-direction:column; gap:12px; margin:0; padding:16px; border:1px solid #dbe5f3; border-radius:14px; background:#f7f9fd; min-width:0; }
+.qf-bank-heading {display:flex; align-items:flex-start; gap:10px; color:#26364e;}
+.qf-bank-heading > i {color:#1a56db; margin-top:3px;}
+.qf-bank-heading strong,.qf-bank-heading small {display:block;}
+.qf-bank-heading strong {font-size:13px;}
+.qf-bank-heading small,.qf-bank-hint {font-size:12px; color:#65758e; line-height:1.55; overflow-wrap:anywhere;}
+.qf-bank-preview {display:flex; flex-direction:column; gap:4px; padding:11px 13px; border-radius:10px; background:#edf3ff; color:#26364e; font-size:12px; overflow-wrap:anywhere;}
+.qf-bank-retry {border:0; background:none; color:#1a56db; font:inherit; cursor:pointer; text-decoration:underline;}
+.theme-dark .qf-bank-section {background:#17243a; border-color:#34445d;}
+.theme-dark .qf-bank-heading,.theme-dark .qf-bank-preview {color:#e7eefb;}
+.theme-dark .qf-bank-heading > i,.theme-dark .qf-bank-retry {color:#9ab9ff;}
+.theme-dark .qf-bank-heading small,.theme-dark .qf-bank-hint {color:#a7b6cb;}
+.theme-dark .qf-bank-preview {background:#22395f;}
+.qf-bank-selector-row {display:flex; align-items:stretch; gap:8px; min-width:0;}
+.qf-bank-selector-control {flex:1; min-width:0;}
+.qf-bank-selector-row .qf-bank-new-btn {height:auto; min-height:43px; justify-content:center; white-space:nowrap;}
+.theme-dark .qf-bank-selector-row .qf-bank-new-btn {color:#9ab9ff; border-color:#476ba7; background:#22395f;}
+.theme-dark .qf-bank-selector-row .qf-bank-new-btn:hover {color:#fff; background:#1a56db; border-color:#1a56db;}
+.qf-bank-quick-form {display:flex; flex-direction:column; gap:18px; flex:1; min-width:0;}
+.qf-bank-quick-form .cf-actions {margin-top:auto;}
+.qf-bank-quick-note {display:flex; align-items:flex-start; gap:9px; padding:12px; border-radius:10px; background:#edf3ff; color:#26364e; font-size:13px; line-height:1.55;}
+.qf-bank-quick-note i {color:#1a56db; margin-top:4px;}
+.theme-dark .qf-bank-quick-note {background:#22395f; color:#e7eefb;}
+.theme-dark .qf-bank-quick-note i {color:#9ab9ff;}
+@media (max-width:400px) {.qf-bank-selector-row .qf-bank-new-btn {padding:0 10px;}}

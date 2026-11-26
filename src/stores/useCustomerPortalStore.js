@@ -1,5 +1,6 @@
 // stores/useCustomerPortalStore.js
 import { create } from 'zustand';
+import { scopedBusinessState, assertCurrentAccess } from '../permissions/accessEpoch';
 import { persist } from 'zustand/middleware';
 import customerPortalService from '../services/customerPortalService';
 import fetchAllPaginated from '../utils/fetchAllPaginated';
@@ -10,7 +11,7 @@ const DEFAULT_FILTERS = {
 
 const useCustomerPortalStore = create(
   persist(
-    (set, get) => ({
+    scopedBusinessState((set, get, _store, epoch) => ({
       links: [],
       meta: null,
       filters: { ...DEFAULT_FILTERS },
@@ -83,9 +84,10 @@ const useCustomerPortalStore = create(
         }));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Customer Portal Links');
+        assertCurrentAccess(epoch);
         XLSX.writeFile(wb, 'Otelex_Customer_Portal_Links.xlsx');
       },
-    }),
+    })),
     { name: 'customer-portal-store', partialize: (state) => ({ filters: state.filters }) }
   )
 );

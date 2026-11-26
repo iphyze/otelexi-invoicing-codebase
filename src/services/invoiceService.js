@@ -9,7 +9,7 @@ const invoiceService = {
   // ── CRUD ───────────────────────────────────────────────────────
   createInvoice:     (data)          => api.post('/invoices/create', data),
   editInvoice:       (id, data)      => api.put(`/invoices/edit/${id}`, data),
-  deleteInvoices:    (invoiceIds)    => api.delete('/invoices/delete', { data: { invoiceIds } }),
+  deleteInvoices:    (invoiceIds)    => api.delete('/invoices/delete', { data: { invoiceIds, confirmRollback: true } }),
 
   // ── Lifecycle ──────────────────────────────────────────────────
   finalizeInvoice:   (id)            => api.post(`/invoices/${id}/finalize`),

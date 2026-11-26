@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 // pages/reports/ClientStatement.jsx
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -364,7 +365,7 @@ const ClientStatement = () => {
           </button>
 
 
-          <button
+          <PermissionGate permission="report_client_statement.export"><button
             className="rpt-export-btn"
             onClick={exportExcel}
             disabled={!statement || loading || exportingExcel}
@@ -373,9 +374,9 @@ const ClientStatement = () => {
             {exportingExcel
               ? <><span className="rpt-spinner" /> Preparing Excel...</>
               : <><i className="fas fa-file-excel" /> Download Excel</>}
-          </button>
+          </button></PermissionGate>
 
-          <button
+          <PermissionGate permission="report_client_statement.export"><button
             className="rpt-export-btn rpt-export-pdf-btn"
             onClick={exportPdf}
             disabled={!statement || loading || exportingPdf}
@@ -384,7 +385,7 @@ const ClientStatement = () => {
             {exportingPdf
               ? <><span className="rpt-spinner" /> Preparing PDF...</>
               : <><i className="fas fa-file-pdf" /> Download PDF</>}
-          </button>
+          </button></PermissionGate>
         </div>
 
         {!statement && !loading && (

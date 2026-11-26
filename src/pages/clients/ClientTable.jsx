@@ -1,10 +1,11 @@
+import PermissionGate from '../../components/PermissionGate';
+import { usePermissions } from '../../permissions/usePermissions';
 // pages/clients/ClientTable.jsx
 import React, { useEffect, useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useClientStore from '../../stores/useClientStore';
 import useThemeStore from '../../stores/useThemeStore';
 import useToastStore from '../../stores/useToastStore';
-import useAuthStore from '../../stores/useAuthStore';
 import SelectInput from '../../components/SelectInput';
 import ConfirmModal from '../../components/modals/ConfirmModal';
 import { ClientFormModal, ContactFormModal } from './ClientModals';
@@ -60,7 +61,7 @@ const EmptyState = ({ onNew, error, onRetry, theme, canManageClients }) => (
     <div className="ct-empty-actions">
       {error
         ? <button className="ct-empty-btn primary" onClick={onRetry}><i className="fas fa-rotate-right" /> Retry</button>
-        : canManageClients ? <button className="ct-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> Add New Client</button> : null
+        : canManageClients ? <PermissionGate permission="clients.create"><button className="ct-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> Add New Client</button></PermissionGate> : null
       }
     </div>
   </div>
@@ -70,10 +71,10 @@ const ClientTable = () => {
   const { theme } = useThemeStore();
   const navigate = useNavigate();
   const { showToast } = useToastStore();
-  const { user } = useAuthStore();
-  const canManageClients = ['super_admin', 'admin', 'sales'].includes(user?.role);
-  const canChangeClientStatus = ['super_admin', 'admin'].includes(user?.role);
-  const canDeleteClients = user?.role === 'super_admin';
+  const { can } = usePermissions();
+  const canManageClients = can('clients.create') || can('clients.update') || can('client_contacts.create');
+  const canChangeClientStatus = can('clients.activate') || can('clients.deactivate') || can('clients.delete');
+  const canDeleteClients = can('clients.delete');
 
   const {
     clients, meta, filters, loading, error,
@@ -184,7 +185,7 @@ const ClientTable = () => {
         <div className="ct-toolbar-right">
           <SelectInput options={SORT_OPTS} value={filters.sortBy} onChange={(v) => setFilter('sortBy', v)} className="ct-filter-select" />
           <SelectInput options={LIMIT_OPTS} value={filters.limit} onChange={(v) => setFilter('limit', Number(v))} className="ct-filter-select" />
-          <button
+          <PermissionGate permission="clients.export"><button
             className="ct-btn-download"
             onClick={() => downloadClientsExcel()}
             type="button"
@@ -192,11 +193,11 @@ const ClientTable = () => {
             title="Export to Excel"
           >
             <i className="fas fa-file-excel" /> Export
-          </button>
+          </button></PermissionGate>
           {canManageClients && (
-            <button className="ct-btn-primary" onClick={() => setModal({ type: 'client', data: null })} type="button">
+            <PermissionGate permission="clients.create"><button className="ct-btn-primary" onClick={() => setModal({ type: 'client', data: null })} type="button">
               <i className="fas fa-plus" /> New Client
-            </button>
+            </button></PermissionGate>
           )}
         </div>
       </div>
@@ -207,20 +208,20 @@ const ClientTable = () => {
           <span className="ct-bulk-count"><i className="fas fa-square-check" /> {selectedIds.length} selected</span>
           <div className="ct-bulk-actions">
             {filters.status === 'inactive' ? (
-              <button className="ct-bulk-btn success"
+              <PermissionGate permission="clients.activate"><button className="ct-bulk-btn success"
                 onClick={() => setConfirm({ open: true, type: 'reactivate', ids: selectedIds })} type="button">
                 <i className="fas fa-user-check" /> Reactivate
-              </button>
+              </button></PermissionGate>
             ) : filters.status === 'active' ? (
-              <button className="ct-bulk-btn warning"
+              <PermissionGate permission="clients.deactivate"><button className="ct-bulk-btn warning"
                 onClick={() => setConfirm({ open: true, type: 'deactivate', ids: selectedIds })} type="button">
                 <i className="fas fa-user-slash" /> Deactivate
-              </button>
+              </button></PermissionGate>
             ) : null}
-            {canDeleteClients && <button className="ct-bulk-btn danger"
+            {canDeleteClients && <PermissionGate permission="clients.delete"><button className="ct-bulk-btn danger"
               onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
               <i className="fas fa-trash" /> Delete
-            </button>}
+            </button></PermissionGate>}
             <button className="ct-bulk-btn neutral" onClick={clearSelection} type="button">
               <i className="fas fa-xmark" /> Clear
             </button>
@@ -266,7 +267,7 @@ const ClientTable = () => {
                 <td colSpan={8} style={{ padding: 0, border: 'none' }}>
                   <EmptyState
                     error={error} theme={theme}
-                    canManageClients={canManageClients}
+                    canManageClients={can('clients.create')}
                     onNew={() => setModal({ type: 'client', data: null })}
                     onRetry={handleRetry}
                   />
@@ -333,31 +334,31 @@ const ClientTable = () => {
                       </button>
                       {canManageClients && (
                         <>
-                          <button className="ct-action-btn edit" title="Edit"
+                          <PermissionGate permission="clients.update"><button className="ct-action-btn edit" title="Edit"
                             onClick={() => setModal({ type: 'client', data: client })}>
                             <i className="fas fa-pen" />
-                          </button>
-                          <button className="ct-action-btn contact" title="Add Contact"
+                          </button></PermissionGate>
+                          <PermissionGate permission="client_contacts.create"><button className="ct-action-btn contact" title="Add Contact"
                             onClick={() => setModal({ type: 'contact', data: { preselectedClientId: client.id } })}>
                             <i className="fas fa-user-plus" />
-                          </button>
+                          </button></PermissionGate>
                         </>
                       )}
                       {canChangeClientStatus && (client.is_active === 1 ? (
-                        <button className="ct-action-btn deactivate" title="Deactivate"
+                        <PermissionGate permission="clients.deactivate"><button className="ct-action-btn deactivate" title="Deactivate"
                           onClick={() => setConfirm({ open: true, type: 'deactivate', ids: [client.id] })}>
                           <i className="fas fa-user-slash" />
-                        </button>
+                        </button></PermissionGate>
                       ) : (
-                        <button className="ct-action-btn reactivate" title="Reactivate"
+                        <PermissionGate permission="clients.activate"><button className="ct-action-btn reactivate" title="Reactivate"
                           onClick={() => setConfirm({ open: true, type: 'reactivate', ids: [client.id] })}>
                           <i className="fas fa-user-check" />
-                        </button>
+                        </button></PermissionGate>
                       ))}
-                      {canDeleteClients && <button className="ct-action-btn delete" title="Delete"
+                      {canDeleteClients && <PermissionGate permission="clients.delete"><button className="ct-action-btn delete" title="Delete"
                         onClick={() => setConfirm({ open: true, type: 'delete', ids: [client.id] })}>
                         <i className="fas fa-trash" />
-                      </button>}
+                      </button></PermissionGate>}
                     </div>
                   </td>
                 </tr>

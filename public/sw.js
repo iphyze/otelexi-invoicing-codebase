@@ -6,7 +6,7 @@
  * - Page navigations remain network-first and fall back to a dedicated
  *   offline screen instead of exposing potentially stale business data.
  */
-const SW_VERSION = 'otelex-pwa-v3';
+const SW_VERSION = 'otelex-pwa-v4';
 const CORE_CACHE = `${SW_VERSION}-core`;
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const CACHE_PREFIX = 'otelex-pwa-';
@@ -14,7 +14,6 @@ const CACHE_PREFIX = 'otelex-pwa-';
 const scopedUrl = (path) => new URL(path.replace(/^\//, ''), self.registration.scope).toString();
 
 const CORE_ASSETS = [
-  '',
   'offline.html',
   'manifest.webmanifest',
   'pwa/icon-192.png',
@@ -35,9 +34,10 @@ const isApiRequest = (url) => {
 const isCacheableStaticRequest = (request, url) => {
   if (request.method !== 'GET' || !isSameOrigin(url) || isApiRequest(url)) return false;
 
-  if (url.pathname.includes('/assets/') || url.pathname.includes('/pwa/')) return true;
-
-  return ['style', 'script', 'font', 'image'].includes(request.destination);
+  const scopePath = new URL(self.registration.scope).pathname;
+  if (!url.pathname.startsWith(scopePath)) return false;
+  const relativePath = url.pathname.slice(scopePath.length);
+  return relativePath.startsWith('assets/') || relativePath.startsWith('pwa/');
 };
 
 self.addEventListener('install', (event) => {
@@ -113,7 +113,7 @@ self.addEventListener('fetch', (event) => {
 
     const networkFetch = fetch(request)
       .then(async (response) => {
-        if (response.ok && response.type === 'basic') {
+        if (response.ok && response.type === 'basic' && !/no-store|private/i.test(response.headers.get('Cache-Control') || '')) {
           await cache.put(request, response.clone());
         }
         return response;

@@ -36,6 +36,7 @@ const BORDER_GRAY = '#d8dbe0';
 
 // ── Main Component ───────────────────────────────────────────────────
 const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
+  const bank = doc.bank_details;
   if (!doc) return null;
   const items = doc.items || [];
 
@@ -179,6 +180,13 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
                 This quotation presents the proposed price and applicable tax only.
                 Payment should be made after an approved proforma invoice or final invoice is issued.
               </Text>
+              {bank && <View style={{ marginTop: 8 }}>
+                <Text style={S.quoteNoticeHead}>Bank Details (for reference)</Text>
+                <Text style={S.quoteNoticeText}>Bank: {bank.bank_name}</Text>
+                <Text style={S.quoteNoticeText}>Account Name: {bank.account_name}</Text>
+                <Text style={S.quoteNoticeText}>Account Number: {bank.account_number}</Text>
+                {bank.bank_branch && <Text style={S.quoteNoticeText}>Branch: {bank.bank_branch}</Text>}
+              </View>}
             </View>
 
             <View style={S.totalsBox}>

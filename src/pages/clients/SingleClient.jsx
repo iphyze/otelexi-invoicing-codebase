@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 // pages/clients/SingleClient.jsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -60,12 +61,12 @@ const ContactCard = ({ contact, onEdit, onDelete }) => (
       )}
     </div>
     <div className="sc-contact-actions">
-      <button className="sc-contact-btn edit" onClick={() => onEdit(contact)} type="button">
+      <PermissionGate permission="client_contacts.update"><button className="sc-contact-btn edit" onClick={() => onEdit(contact)} type="button">
         <i className="fas fa-pen" /> Edit
-      </button>
-      <button className="sc-contact-btn delete" onClick={() => onDelete(contact)} type="button">
+      </button></PermissionGate>
+      <PermissionGate permission="client_contacts.delete"><button className="sc-contact-btn delete" onClick={() => onDelete(contact)} type="button">
         <i className="fas fa-trash" /> Delete
-      </button>
+      </button></PermissionGate>
     </div>
   </div>
 );
@@ -240,28 +241,28 @@ const SingleClient = () => {
                 </div>
 
                 <div className="sc-hero-actions">
-                  <button className="sc-action-btn primary" onClick={() => setEditOpen(true)} type="button">
+                  <PermissionGate permission="clients.update"><button className="sc-action-btn primary" onClick={() => setEditOpen(true)} type="button">
                     <i className="fas fa-pen" /> Edit
-                  </button>
-                  <button className="sc-action-btn secondary" onClick={() => setContactOpen(true)} type="button">
+                  </button></PermissionGate>
+                  <PermissionGate permission="client_contacts.create"><button className="sc-action-btn secondary" onClick={() => setContactOpen(true)} type="button">
                     <i className="fas fa-user-plus" /> Add Contact
-                  </button>
+                  </button></PermissionGate>
                   <div className="sc-action-sep" />
                   {client.is_active ? (
-                    <button className="sc-action-btn warning"
+                    <PermissionGate permission="clients.deactivate"><button className="sc-action-btn warning"
                       onClick={() => setConfirm({ open: true, type: 'deactivate', data: client })} type="button">
                       <i className="fas fa-user-slash" /> Deactivate
-                    </button>
+                    </button></PermissionGate>
                   ) : (
-                    <button className="sc-action-btn success"
+                    <PermissionGate permission="clients.activate"><button className="sc-action-btn success"
                       onClick={() => setConfirm({ open: true, type: 'reactivate', data: client })} type="button">
                       <i className="fas fa-user-check" /> Reactivate
-                    </button>
+                    </button></PermissionGate>
                   )}
-                  <button className="sc-action-btn danger"
+                  <PermissionGate permission="clients.delete"><button className="sc-action-btn danger"
                     onClick={() => setConfirm({ open: true, type: 'delete-client', data: client })} type="button">
                     <i className="fas fa-trash" /> Delete
-                  </button>
+                  </button></PermissionGate>
                 </div>
               </motion.div>
 
@@ -306,7 +307,7 @@ const SingleClient = () => {
               </div>
 
               {/* ── Contacts section ── */}
-              <motion.div
+              <PermissionGate permission="client_contacts.view"><motion.div
                 className={`sc-card theme-${theme} sc-contacts-section`}
                 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.14 }}
@@ -318,9 +319,9 @@ const SingleClient = () => {
                       <span className="sc-contacts-count">{client.contacts.length}</span>
                     )}
                   </h3>
-                  <button className="sc-add-contact-btn" onClick={() => setContactOpen(true)} type="button">
+                  <PermissionGate permission="client_contacts.create"><button className="sc-add-contact-btn" onClick={() => setContactOpen(true)} type="button">
                     <i className="fas fa-plus" /> Add Contact
-                  </button>
+                  </button></PermissionGate>
                 </div>
 
                 {(!client.contacts || client.contacts.length === 0) ? (
@@ -343,7 +344,7 @@ const SingleClient = () => {
                     ))}
                   </div>
                 )}
-              </motion.div>
+              </motion.div></PermissionGate>
             </>
           )}
         </div>

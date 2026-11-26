@@ -9,6 +9,8 @@ import NotificationPanel from './NotificationPanel';
 import LogoLight from '../assets/images/otelexi/logo-light.png';
 import LogoDark  from '../assets/images/otelexi/logo-dark.png';
 import './Header.css';
+import { usePermissions } from '../permissions/usePermissions';
+import { landingRoute } from '../permissions/access';
 
 const Header = ({ nav, setNav }) => {
   const { user, logout }       = useAuthStore();
@@ -18,7 +20,7 @@ const Header = ({ nav, setNav }) => {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const dropdownRef = useRef(null);
   const bellRef     = useRef(null);   // passed to NotificationPanel for positioning
-  const isSuperAdmin = user?.role === 'super_admin';
+  const { can, keys } = usePermissions();
 
   // ── Notification store ─────────────────────────────────────────
   const { unreadCount, panelOpen, togglePanel, startPolling, stopPolling } = useNotificationStore();
@@ -86,7 +88,7 @@ const Header = ({ nav, setNav }) => {
   return (
     <header className={`app-header theme-${theme}`}>
       <div className="header-left">
-        <NavLink to="/" className="header-logo-link">
+        <NavLink to={landingRoute(keys)} className="header-logo-link">
           <img src={theme === 'dark' ? LogoDark : LogoLight} alt="Otelex Ltd" className="header-logo-img" />
         </NavLink>
         <button className="hamburger-btn" onClick={() => setNav((v) => !v)} type="button" aria-label="Toggle navigation">
@@ -156,12 +158,12 @@ const Header = ({ nav, setNav }) => {
                 <i className="fas fa-user-circle" /><span>My Profile</span>
               </NavLink>
 
-              {isSuperAdmin && (
+              {can('company_settings.view') && (
                 <NavLink to="/settings/company" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
                   <i className="fas fa-gear" /><span>Company Settings</span>
                 </NavLink>
               )}
-              {isSuperAdmin && (
+              {can('users.view') && (
                 <NavLink to="/settings/users" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
                   <i className="fas fa-users-cog" /><span>Manage Users</span>
                 </NavLink>

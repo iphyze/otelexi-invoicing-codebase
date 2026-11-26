@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 // pages/reports/StockLevels.jsx
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
@@ -340,9 +341,9 @@ const StockLevels = () => {
           <button className="rpt-run-btn" onClick={load} disabled={loading} type="button">
             {loading ? <><span className="rpt-spinner" /> Loading...</> : <><i className="fas fa-rotate-right" /> Run</>}
           </button>
-          <button className="rpt-export-btn" onClick={exportAllFiltered} disabled={loading || exporting || !meta.total} type="button">
+          <PermissionGate permission="report_stock_levels.export"><button className="rpt-export-btn" onClick={exportAllFiltered} disabled={loading || exporting || !meta.total} type="button">
             {exporting ? <><span className="rpt-spinner" /> Exporting...</> : <><i className="fas fa-file-export" /> Export CSV</>}
-          </button>
+          </button></PermissionGate>
         </div>
 
         {loading && !data && (

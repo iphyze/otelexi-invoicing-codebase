@@ -1,3 +1,5 @@
+import PermissionGate from '../../components/PermissionGate';
+import { usePermissions } from '../../permissions/usePermissions';
 // pages/deliveryNotes/SingleDeliveryNote.jsx
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -11,7 +13,6 @@ import SendToClientModal from '../../components/modals/SendToClientModal';
 import PDFDownloadButton from '../../components/pdf/PDFDownloadButton';
 import useThemeStore from '../../stores/useThemeStore';
 import useToastStore from '../../stores/useToastStore';
-import useAuthStore from '../../stores/useAuthStore';
 import useDeliveryNoteStore from '../../stores/useDeliveryNoteStore';
 import './DeliveryNotes.css';
 import '../invoices/SingleInvoice.css';
@@ -44,7 +45,6 @@ const SingleDeliveryNote = () => {
   const navigate = useNavigate();
   const { theme } = useThemeStore();
   const { showToast } = useToastStore();
-  const { user } = useAuthStore();
   const { fetchSingleDeliveryNote, selectedDeliveryNote, singleLoading, updateDeliveryNoteStatus } = useDeliveryNoteStore();
 
   const [nav, setNav] = useState(false);
@@ -55,9 +55,10 @@ const SingleDeliveryNote = () => {
   const [actionLoading, setActionLoading] = useState(false);
   const [sendModalOpen, setSendModalOpen] = useState(false);
 
-  const canManage = ['super_admin', 'admin', 'sales'].includes(user?.role);
-  const canCancel = ['super_admin', 'admin'].includes(user?.role);
-  const canEmail = ['super_admin', 'admin', 'sales', 'accounting'].includes(user?.role);
+  const { can } = usePermissions();
+  const canManage = can('delivery_notes.update_status');
+  const canCancel = can('delivery_notes.cancel');
+  const canEmail = can('delivery_notes.send');
 
   useEffect(() => {
     setFetchError(null);
@@ -177,27 +178,27 @@ const SingleDeliveryNote = () => {
                 <div className="sinv-hero-actions">
                   <PDFDownloadButton type="delivery_note" doc={note} label="Download PDF" />
                   {canEmail && note.status !== 'cancelled' && (
-                    <button onClick={() => setSendModalOpen(true)} className="sc-action-btn primary" type="button">
+                    <PermissionGate permission="delivery_notes.send"><button onClick={() => setSendModalOpen(true)} className="sc-action-btn primary" type="button">
                       <i className="fas fa-paper-plane" /> Email PDF to Client
-                    </button>
+                    </button></PermissionGate>
                   )}
-                  <button className="sinv-act-btn primary" onClick={() => navigate(`/invoices/${note.invoice_id}`)} type="button">
+                  <PermissionGate permission="invoices.view"><button className="sinv-act-btn primary" onClick={() => navigate(`/invoices/${note.invoice_id}`)} type="button">
                     <i className="fas fa-file-invoice" /> View Invoice
-                  </button>
+                  </button></PermissionGate>
                   {canDispatch && (
-                    <button className="sinv-act-btn delivery" onClick={() => setConfirm({ open: true, type: 'dispatched' })} type="button">
+                    <PermissionGate permission="delivery_notes.update_status"><button className="sinv-act-btn delivery" onClick={() => setConfirm({ open: true, type: 'dispatched' })} type="button">
                       <i className="fas fa-truck-fast" /> Mark Dispatched
-                    </button>
+                    </button></PermissionGate>
                   )}
                   {canDeliver && (
-                    <button className="sinv-act-btn finalize" onClick={() => setConfirm({ open: true, type: 'delivered' })} type="button">
+                    <PermissionGate permission="delivery_notes.update_status"><button className="sinv-act-btn finalize" onClick={() => setConfirm({ open: true, type: 'delivered' })} type="button">
                       <i className="fas fa-circle-check" /> Mark Delivered
-                    </button>
+                    </button></PermissionGate>
                   )}
                   {canCancelNote && (
-                    <button className="sinv-act-btn danger" onClick={() => setConfirm({ open: true, type: 'cancelled' })} type="button">
+                    <PermissionGate permission="delivery_notes.cancel"><button className="sinv-act-btn danger" onClick={() => setConfirm({ open: true, type: 'cancelled' })} type="button">
                       <i className="fas fa-ban" /> Cancel
-                    </button>
+                    </button></PermissionGate>
                   )}
                 </div>
               </motion.div>

@@ -1,3 +1,6 @@
+import ReturnToDraft from '../../components/documents/ReturnToDraft';
+import { usePermissions } from '../../permissions/usePermissions';
+import PermissionGate from '../../components/PermissionGate';
 // pages/proformas/Proformas.jsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +11,6 @@ import PageNav from '../../components/PageNav';
 import useThemeStore from '../../stores/useThemeStore';
 import useProformaStore from '../../stores/useProformaStore';
 import useToastStore from '../../stores/useToastStore';
-import useAuthStore from '../../stores/useAuthStore';
 import SelectInput from '../../components/SelectInput';
 import DatePicker from '../../components/DatePicker';
 import ConfirmModal from '../../components/modals/ConfirmModal';
@@ -103,7 +105,7 @@ const EmptyState = ({ onNew, error, onRetry, theme }) => (
     <div className="pft-empty-actions">
       {error
         ? <button className="pft-empty-btn primary" onClick={onRetry}><i className="fas fa-rotate-right" /> Retry</button>
-        : <button className="pft-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> New Proforma</button>
+        : <PermissionGate permission="proformas.create"><button className="pft-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> New Proforma</button></PermissionGate>
       }
     </div>
   </div>
@@ -111,10 +113,10 @@ const EmptyState = ({ onNew, error, onRetry, theme }) => (
 
 // ── Main ──────────────────────────────────────────────────────────
 const Proformas = () => {
+  const { can } = usePermissions();
   const { theme } = useThemeStore();
   const navigate = useNavigate();
   const { showToast } = useToastStore();
-  const { user } = useAuthStore();
 
   const {
     proformas, meta, filters, loading, error,
@@ -191,8 +193,8 @@ const Proformas = () => {
     } finally { setActionLoading(false); }
   };
 
-  const allIds = proformas.filter((p) => p.status === 'draft').map((p) => p.id);
-  const allSelected = selectedIds.length === allIds.length && allIds.length > 0;
+  const allIds = proformas.map((p) => p.id);
+  const allSelected = allIds.length > 0 && allIds.every(id => selectedIds.includes(id));
   const totalPages = meta?.total_pages || 1;
   const currentPage = filters.page;
 
@@ -208,7 +210,7 @@ const Proformas = () => {
   };
 
   const confirmConfig = {
-    delete:           { title: 'Delete Proforma(s)',   msg: `Permanently delete ${confirm.ids?.length} draft proforma(s)?`,                   btn: 'Yes, Delete',       variant: 'danger' },
+    delete:           { title: 'Delete Proforma(s)',   msg: `Permanently delete ${confirm.ids?.length} selected document(s), including any converted descendants, payments, receipts, credit notes, refunds, delivery notes and links? Stock and source status will be rolled back. This does not refund money, recall emails or retrieve delivered goods. Confirm only after reconciling external activity. This cannot be undone.`,                   btn: 'Delete & Roll Back',       variant: 'danger' },
     send:             { title: 'Email Proforma PDF',    msg: 'Email this proforma as a PDF attachment to the client email on file? It will be marked as sent after successful delivery.', btn: 'Send with PDF', variant: 'primary' },
     approve:          { title: 'Approve Proforma',      msg: 'Mark this proforma as approved for workflow tracking? Approval is optional for conversion.',     btn: 'Approve',           variant: 'success' },
     'convert-invoice':{ title: 'Convert to Invoice',   msg: proformaConversionMessage(confirm.sourceStatus), btn: 'Convert to Invoice', variant: 'success' },
@@ -294,23 +296,23 @@ const Proformas = () => {
             <div className="pft-toolbar-right">
               <SelectInput options={SORT_OPTS} value={filters.sortBy} onChange={(v) => setFilter('sortBy', v)} className="pft-filter-sel" />
               <SelectInput options={LIMIT_OPTS} value={filters.limit} onChange={(v) => setFilter('limit', Number(v))} className="pft-filter-sel" />
-              <button className="pft-btn-dl" onClick={downloadProformasExcel} type="button" disabled={!proformas.length} title="Export">
+              <PermissionGate permission="proformas.export"><button className="pft-btn-dl" onClick={downloadProformasExcel} type="button" disabled={!proformas.length} title="Export">
                 <i className="fas fa-file-excel" /> Export
-              </button>
-              <button className="pft-btn-primary" onClick={() => navigate('/proformas/new')} type="button">
+              </button></PermissionGate>
+              <PermissionGate permission="proformas.create"><button className="pft-btn-primary" onClick={() => navigate('/proformas/new')} type="button">
                 <i className="fas fa-plus" /> New Proforma
-              </button>
+              </button></PermissionGate>
             </div>
           </div>
 
           {/* Bulk bar */}
-          {selectedIds.length > 0 && (
+          {selectedIds.length > 0 && can('proformas.delete') && (
             <div className={`pft-bulk-bar theme-${theme}`}>
               <span className="pft-bulk-count"><i className="fas fa-square-check" /> {selectedIds.length} selected</span>
               <div className="pft-bulk-actions">
-                <button className="pft-bulk-btn danger" onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
+                <PermissionGate permission="proformas.delete"><button className="pft-bulk-btn danger" onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
                   <i className="fas fa-trash" /> Delete
-                </button>
+                </button></PermissionGate>
                 <button className="pft-bulk-btn neutral" onClick={clearSelection} type="button">
                   <i className="fas fa-xmark" /> Clear
                 </button>
@@ -324,10 +326,10 @@ const Proformas = () => {
               <thead>
                 <tr>
                   <th className="pft-th pft-th-check">
-                    <label className="pft-check-label">
+                    {can('proformas.delete') && (<label className="pft-check-label">
                       <input type="checkbox" className="pft-check-input" checked={allSelected} onChange={() => toggleSelectAll(allIds)} />
                       <span className="pft-check-box" />
-                    </label>
+                    </label>)}
                   </th>
                   <th className="pft-th">Proforma #</th>
                   <th className="pft-th">Client</th>
@@ -365,8 +367,7 @@ const Proformas = () => {
                   proformas.map((p) => (
                     <tr key={p.id} className={`pft-row ${selectedIds.includes(p.id) ? 'is-selected' : ''}`}>
                       <td>
-                        {p.status === 'draft' && (
-                          <label className="pft-check-label">
+                        {can('proformas.delete') && (<label className="pft-check-label">
                             <input type="checkbox" className="pft-check-input"
                               checked={selectedIds.includes(p.id)}
                               onChange={() => toggleSelect(p.id)} />
@@ -421,40 +422,41 @@ const Proformas = () => {
                       </td>
                       <td>
                         <div className="pft-row-actions">
+                          <ReturnToDraft kind="proforma" document={p} className="pft-action-btn" compact />
                           <button className="pft-action-btn view" title="View" onClick={() => navigate(`/proformas/${p.id}`)}>
                             <i className="fas fa-eye" />
                           </button>
+                          <PermissionGate permission="proformas.delete"><button className="pft-action-btn delete" title="Delete" onClick={() => setConfirm({ open: true, type: 'delete', ids: [p.id] })}>
+                                <i className="fas fa-trash" />
+                              </button></PermissionGate>
                           {p.status === 'draft' && (
                             <>
-                              <button className="pft-action-btn edit" title="Edit" onClick={() => navigate(`/proformas/${p.id}/edit`)}>
+                              <PermissionGate permission="proformas.update"><button className="pft-action-btn edit" title="Edit" onClick={() => navigate(`/proformas/${p.id}/edit`)}>
                                 <i className="fas fa-pen" />
-                              </button>
-                              <button className="pft-action-btn send" title="Email PDF" onClick={() => setConfirm({ open: true, type: 'send', id: p.id })}>
+                              </button></PermissionGate>
+                              <PermissionGate permission="proformas.send"><button className="pft-action-btn send" title="Email PDF" onClick={() => setConfirm({ open: true, type: 'send', id: p.id })}>
                                 <i className="fas fa-paper-plane" />
-                              </button>
-                              <button className="pft-action-btn delete" title="Delete" onClick={() => setConfirm({ open: true, type: 'delete', ids: [p.id] })}>
-                                <i className="fas fa-trash" />
-                              </button>
+                              </button></PermissionGate>
                             </>
                           )}
                           {p.status === 'sent' && !p.is_expired && (
                             <>
-                              <button className="pft-action-btn approve" title="Approve" onClick={() => setConfirm({ open: true, type: 'approve', id: p.id })}>
+                              <PermissionGate permission="proformas.approve"><button className="pft-action-btn approve" title="Approve" onClick={() => setConfirm({ open: true, type: 'approve', id: p.id })}>
                                 <i className="fas fa-circle-check" />
-                              </button>
-                              <button className="pft-action-btn reject" title="Reject" onClick={() => setRejectModal({ open: true, id: p.id, number: p.proforma_number })}>
+                              </button></PermissionGate>
+                              <PermissionGate permission="proformas.reject"><button className="pft-action-btn reject" title="Reject" onClick={() => setRejectModal({ open: true, id: p.id, number: p.proforma_number })}>
                                 <i className="fas fa-circle-xmark" />
-                              </button>
+                              </button></PermissionGate>
                             </>
                           )}
                           {!p.is_expired && ['draft', 'sent', 'approved'].includes(p.status) && (
-                            <button
+                            <PermissionGate permission="proformas.convert_invoice"><button
                               className="pft-action-btn invoice"
                               title="Convert to Invoice"
                               onClick={() => setConfirm({ open: true, type: 'convert-invoice', id: p.id, sourceStatus: p.status })}
                             >
                               <i className="fas fa-file-invoice" />
-                            </button>
+                            </button></PermissionGate>
                           )}
                         </div>
                       </td>

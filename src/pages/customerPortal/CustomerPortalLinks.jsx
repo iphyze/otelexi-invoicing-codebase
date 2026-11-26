@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 // pages/customerPortal/CustomerPortalLinks.jsx
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -145,9 +146,9 @@ const CustomerPortalLinks = () => {
               <h1>Share invoice progress without exposing staff access</h1>
               <p>Generate secure customer portal links for invoices so customers can view their invoice summary, delivery notes, receipts, and available payment options from one clean page.</p>
             </div>
-            <button type="button" className="cportal-hero-btn" onClick={() => navigate('/invoices')}>
+            <PermissionGate permission="invoices.view"><button type="button" className="cportal-hero-btn" onClick={() => navigate('/invoices')}>
               <i className="fas fa-file-invoice" /> Go to Invoices
-            </button>
+            </button></PermissionGate>
           </section>
 
           <div className="cportal-toolbar">
@@ -170,9 +171,9 @@ const CustomerPortalLinks = () => {
             <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all customer portal filters">
               <i className="fas fa-filter-circle-xmark" /> Clear Filters
             </button>
-            <button className="cportal-export" type="button" disabled={!links.length} onClick={downloadLinksExcel}>
+            <PermissionGate permission="customer_portal.export"><button className="cportal-export" type="button" disabled={!links.length} onClick={downloadLinksExcel}>
               <i className="fas fa-file-excel" /> Export
-            </button>
+            </button></PermissionGate>
           </div>
 
           <div className="cportal-table-card">
@@ -211,7 +212,7 @@ const CustomerPortalLinks = () => {
                       <small>Created {formatDate(link.created_at)}</small>
                     </td>
                     <td>
-                      <button type="button" className="cportal-invoice-btn" onClick={() => navigate(`/invoices/${link.invoice_id}`)}>{link.invoice_number}</button>
+                      <PermissionGate permission="invoices.view"><button type="button" className="cportal-invoice-btn" onClick={() => navigate(`/invoices/${link.invoice_id}`)}>{link.invoice_number}</button></PermissionGate>
                       <span>{link.client_name}</span>
                       {link.client_email && <small>{link.client_email}</small>}
                     </td>
@@ -230,9 +231,9 @@ const CustomerPortalLinks = () => {
                     <td><span className="cportal-date">{formatDate(link.expires_at)}</span></td>
                     <td>
                       <div className="cportal-row-actions">
-                        <button type="button" title="Generate and copy fresh portal link" disabled={actionLoading} onClick={() => copyFreshPortalLink(link)}><i className="fas fa-copy" /></button>
-                        {link.status !== 'revoked' && <button type="button" title="Email fresh portal link" onClick={() => setConfirm({ open: true, type: 'send', link })}><i className="fas fa-envelope" /></button>}
-                        {link.status === 'active' && <button type="button" title="Revoke portal link" className="danger" onClick={() => setConfirm({ open: true, type: 'revoke', link })}><i className="fas fa-ban" /></button>}
+                        <PermissionGate permission="customer_portal.create"><button type="button" title="Generate and copy fresh portal link" disabled={actionLoading} onClick={() => copyFreshPortalLink(link)}><i className="fas fa-copy" /></button></PermissionGate>
+                        {link.status !== 'revoked' && <PermissionGate permission="customer_portal.send"><button type="button" title="Email fresh portal link" onClick={() => setConfirm({ open: true, type: 'send', link })}><i className="fas fa-envelope" /></button></PermissionGate>}
+                        {link.status === 'active' && <PermissionGate permission="customer_portal.revoke"><button type="button" title="Revoke portal link" className="danger" onClick={() => setConfirm({ open: true, type: 'revoke', link })}><i className="fas fa-ban" /></button></PermissionGate>}
                       </div>
                     </td>
                   </motion.tr>

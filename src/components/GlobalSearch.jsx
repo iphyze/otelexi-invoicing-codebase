@@ -7,20 +7,16 @@ import productService from '../services/productService';
 import quotationService from '../services/quotationService';
 import invoiceService from '../services/invoiceService';
 import userService from '../services/userService';
-import useAuthStore from '../stores/useAuthStore';
+import { usePermissions } from '../permissions/usePermissions';
+import { hasPermissions } from '../permissions/access';
 import './GlobalSearch.css';
 
 // ── Entity config ─────────────────────────────────────────────────
 // Each searcher returns normalised result objects.
-// Only run entities the current role has access to.
-const buildSearchers = (role) => {
-  const isAdmin = ['super_admin', 'admin'].includes(role);
-  const isSuperAdmin = role === 'super_admin';
-  const isSales = role === 'sales';
-  const isAccounting = role === 'accounting';
-
+// Only run entities the current permission snapshot allows.
+const buildSearchers = (keys) => {
   return [
-    // Clients — all roles
+    // Clients
     {
       key: 'clients',
       label: 'Clients',
@@ -40,8 +36,8 @@ const buildSearchers = (role) => {
       },
     },
 
-    // Products — admin and sales
-    ...(isAdmin || isSales ? [{
+    // Products
+    ...[{
       key: 'products',
       label: 'Products',
       icon: 'fa-boxes-stacked',
@@ -59,10 +55,10 @@ const buildSearchers = (role) => {
           to: `/products/${p.id}`,
         }));
       },
-    }] : []),
+    }],
 
-    // Quotations — admin and sales
-    ...(isAdmin || isSales ? [{
+    // Quotations
+    ...[{
       key: 'quotations',
       label: 'Quotations',
       icon: 'fa-file-pen',
@@ -79,9 +75,9 @@ const buildSearchers = (role) => {
           to: `/quotations/${qt.id}`,
         }));
       },
-    }] : []),
+    }],
 
-    // Invoices — all roles
+    // Invoices
     {
       key: 'invoices',
       label: 'Invoices',
@@ -101,8 +97,8 @@ const buildSearchers = (role) => {
       },
     },
 
-    // Users — admin only
-    ...(isSuperAdmin ? [{
+    // Users
+    ...[{
       key: 'users',
       label: 'Users',
       icon: 'fa-users-cog',
@@ -119,8 +115,8 @@ const buildSearchers = (role) => {
           to: `/settings/users`,
         }));
       },
-    }] : []),
-  ];
+    }],
+  ].filter(searcher => hasPermissions(keys, { clients: ['clients.view', 'clients.search'], products: ['products.view', 'products.search'], quotations: ['quotations.view', 'quotations.search'], invoices: ['invoices.view'], users: ['users.view', 'users.lookup'] }[searcher.key]));
 };
 
 // ── Status/role badge colour ──────────────────────────────────────
@@ -153,10 +149,9 @@ const BADGE_CLS = {
 ──────────────────────────────────────────────────────────────────── */
 const GlobalSearch = ({ theme, forceOpen = false, onClose }) => {
   const navigate = useNavigate();
-  const { user } = useAuthStore();
+  const { keys } = usePermissions();
   const inputRef = useRef(null);
   const panelRef = useRef(null);
-  const abortRef = useRef(null);   // abort controller for in-flight requests
 
   const [open, setOpen] = useState(forceOpen);
   const [query, setQuery] = useState('');
@@ -165,7 +160,7 @@ const GlobalSearch = ({ theme, forceOpen = false, onClose }) => {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);  // did we search at least once?
 
-  const searchers = buildSearchers(user?.role);
+  const searchers = buildSearchers(keys);
 
   // Focus on mount when forceOpen
   useEffect(() => {
@@ -206,8 +201,10 @@ const GlobalSearch = ({ theme, forceOpen = false, onClose }) => {
     const q = query.trim();
     if (!q) { setGroups([]); setActive(0); setSearched(false); setLoading(false); return; }
 
-    // Cancel previous requests
-    if (abortRef.current) abortRef.current.abort();
+    let cancelled = false;
+    setGroups([]);
+    setActive(0);
+    setSearched(false);
 
     const timer = setTimeout(async () => {
       setLoading(true);
@@ -219,6 +216,7 @@ const GlobalSearch = ({ theme, forceOpen = false, onClose }) => {
           searchers.map((s) => s.run(q))
         );
 
+        if (cancelled) return;
         const populated = [];
         results.forEach((res, i) => {
           if (res.status === 'fulfilled' && res.value.length > 0) {
@@ -231,14 +229,14 @@ const GlobalSearch = ({ theme, forceOpen = false, onClose }) => {
         setActive(0);
         setSearched(true);
       } catch {
-        setGroups([]);
+        if (!cancelled) setGroups([]);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }, 350);
 
-    return () => clearTimeout(timer);
-  }, [query]);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [query, keys]);
 
   // Flat list of all items for keyboard nav
   const flat = groups.flatMap((g) => g.items);

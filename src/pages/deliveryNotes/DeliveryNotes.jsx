@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 // pages/deliveryNotes/DeliveryNotes.jsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -83,7 +84,7 @@ const EmptyState = ({ error, theme, onRetry, onInvoices }) => (
       {error ? (
         <button className="invt-empty-btn primary" onClick={onRetry} type="button"><i className="fas fa-rotate-right" /> Retry</button>
       ) : (
-        <button className="invt-empty-btn primary" onClick={onInvoices} type="button"><i className="fas fa-file-invoice" /> Go to Invoices</button>
+        <PermissionGate permission="invoices.view"><button className="invt-empty-btn primary" onClick={onInvoices} type="button"><i className="fas fa-file-invoice" /> Go to Invoices</button></PermissionGate>
       )}
     </div>
   </div>
@@ -186,12 +187,12 @@ const DeliveryNotes = () => {
               <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all delivery note filters">
                 <i className="fas fa-filter-circle-xmark" /> Clear Filters
               </button>
-              <button className="invt-btn-dl" onClick={downloadDeliveryNotesExcel} type="button" disabled={!deliveryNotes.length} title="Export">
+              <PermissionGate permission="delivery_notes.export"><button className="invt-btn-dl" onClick={downloadDeliveryNotesExcel} type="button" disabled={!deliveryNotes.length} title="Export">
                 <i className="fas fa-file-excel" /> Export
-              </button>
-              <button className="invt-btn-primary" onClick={() => navigate('/invoices')} type="button">
+              </button></PermissionGate>
+              <PermissionGate permission="invoices.view"><button className="invt-btn-primary" onClick={() => navigate('/invoices')} type="button">
                 <i className="fas fa-file-invoice" /> Create from Invoice
-              </button>
+              </button></PermissionGate>
             </div>
           </div>
 
@@ -236,9 +237,9 @@ const DeliveryNotes = () => {
                         </div>
                       </td>
                       <td>
-                        <button className="invt-num-link" onClick={() => navigate(`/invoices/${note.invoice_id}`)} type="button">
+                        <PermissionGate permission="invoices.view"><button className="invt-num-link" onClick={() => navigate(`/invoices/${note.invoice_id}`)} type="button">
                           {note.invoice_number}
-                        </button>
+                        </button></PermissionGate>
                       </td>
                       <td><span className="invt-client">{note.client_name}</span></td>
                       <td><span className="invt-date">{formatDate(note.delivery_date)}</span></td>
@@ -260,9 +261,9 @@ const DeliveryNotes = () => {
                           <button className="invt-action-btn view" title="View" onClick={() => navigate(`/delivery-notes/${note.id}`)} type="button">
                             <i className="fas fa-eye" />
                           </button>
-                          <button className="invt-action-btn edit" title="View Invoice" onClick={() => navigate(`/invoices/${note.invoice_id}`)} type="button">
+                          <PermissionGate permission="invoices.view"><button className="invt-action-btn edit" title="View Invoice" onClick={() => navigate(`/invoices/${note.invoice_id}`)} type="button">
                             <i className="fas fa-file-invoice" />
-                          </button>
+                          </button></PermissionGate>
                         </div>
                       </td>
                     </tr>

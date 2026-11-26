@@ -1,3 +1,6 @@
+import ReturnToDraft from '../../components/documents/ReturnToDraft';
+import PermissionGate from '../../components/PermissionGate';
+import { usePermissions } from '../../permissions/usePermissions';
 // pages/invoices/Invoices.jsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +11,6 @@ import PageNav from '../../components/PageNav';
 import useThemeStore from '../../stores/useThemeStore';
 import useInvoiceStore from '../../stores/useInvoiceStore';
 import useToastStore from '../../stores/useToastStore';
-import useAuthStore from '../../stores/useAuthStore';
 import SelectInput from '../../components/SelectInput';
 import DatePicker from '../../components/DatePicker';
 import ConfirmModal from '../../components/modals/ConfirmModal';
@@ -91,7 +93,7 @@ const EmptyState = ({ onNew, error, onRetry, theme, canCreate }) => (
     <div className="invt-empty-actions">
       {error
         ? <button className="invt-empty-btn primary" onClick={onRetry}><i className="fas fa-rotate-right" /> Retry</button>
-        : canCreate ? <button className="invt-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> New Invoice</button> : null
+        : canCreate ? <PermissionGate permission="invoices.create"><button className="invt-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> New Invoice</button></PermissionGate> : null
       }
     </div>
   </div>
@@ -106,10 +108,10 @@ const Invoices = () => {
   const { theme } = useThemeStore();
   const navigate = useNavigate();
   const { showToast } = useToastStore();
-  const { user } = useAuthStore();
-  const isSuperAdmin = user?.role === 'super_admin';
-  const canFinalize = ['super_admin', 'admin'].includes(user?.role);
-  const canCreate = ['super_admin', 'admin', 'sales'].includes(user?.role);
+  const { can } = usePermissions();
+  const canDeleteInvoice = can('invoices.delete');
+  const canFinalize = can('invoices.finalize');
+  const canCreate = can('invoices.create');
 
   const {
     invoices, meta, filters, loading, error, selectedIds, stats,
@@ -171,7 +173,7 @@ const Invoices = () => {
   };
 
 
-  const allDraftIds = invoices.filter((inv) => inv.status === 'draft').map((inv) => inv.id);
+  const allIds = invoices.map((inv) => inv.id);
   const totalPages = meta?.total_pages || 1;
   const currentPage = filters.page;
 
@@ -182,7 +184,7 @@ const Invoices = () => {
   };
 
   const confirmConfig = {
-    delete:       { title: 'Delete Invoice(s)',   msg: `Permanently delete ${confirm.ids?.length} draft invoice(s)? This cannot be undone.`,  btn: 'Yes, Delete',  variant: 'danger' },
+    delete:       { title: 'Delete Invoice(s)',   msg: `Permanently delete ${confirm.ids?.length} selected document(s), including any converted descendants, payments, receipts, credit notes, refunds, delivery notes and links? Stock and source status will be rolled back. This does not refund money, recall emails or retrieve delivered goods. Confirm only after reconciling external activity. This cannot be undone.`,  btn: 'Delete & Roll Back',  variant: 'danger' },
     finalize:     { title: 'Finalize Invoice',    msg: 'This will check stock availability and finalize the invoice. You can email the PDF from the invoice details page afterwards. Admin-only action.',  btn: 'Finalize Invoice',  variant: 'primary' },
     'document-maintenance': { title: 'Run Document Checks', msg: 'Mark past-due invoices as overdue, expire sent quotations/proformas and send reminders currently due?', btn: 'Run Checks', variant: 'warning' },
   };
@@ -251,30 +253,30 @@ const Invoices = () => {
             <div className="invt-toolbar-right">
               <SelectInput options={SORT_OPTS}  value={filters.sortBy}  onChange={(v) => setFilter('sortBy', v)}  className="invt-filter-sel" />
               <SelectInput options={LIMIT_OPTS} value={filters.limit}   onChange={(v) => setFilter('limit', Number(v))} className="invt-filter-sel" />
-              {isSuperAdmin && (
+              {can('document_maintenance.run') && (
                 <button className="invt-btn-overdue" onClick={() => setConfirm({ open: true, type: 'document-maintenance' })} type="button" title="Run overdue, expiry and reminder checks">
                   <i className="fas fa-arrows-rotate" /> Document Checks
                 </button>
               )}
-              <button className="invt-btn-dl" onClick={downloadInvoicesExcel} type="button" disabled={!invoices.length} title="Export">
+              <PermissionGate permission="invoices.export"><button className="invt-btn-dl" onClick={downloadInvoicesExcel} type="button" disabled={!invoices.length} title="Export">
                 <i className="fas fa-file-excel" /> Export
-              </button>
+              </button></PermissionGate>
               {canCreate && (
-                <button className="invt-btn-primary" onClick={() => navigate('/invoices/new')} type="button">
+                <PermissionGate permission="invoices.create"><button className="invt-btn-primary" onClick={() => navigate('/invoices/new')} type="button">
                   <i className="fas fa-plus" /> New Invoice
-                </button>
+                </button></PermissionGate>
               )}
             </div>
           </div>
 
           {/* Bulk bar */}
-          {selectedIds.length > 0 && isSuperAdmin && (
+          {selectedIds.length > 0 && canDeleteInvoice && (
             <div className={`invt-bulk-bar theme-${theme}`}>
               <span className="invt-bulk-count"><i className="fas fa-square-check" /> {selectedIds.length} selected</span>
               <div className="invt-bulk-actions">
-                <button className="invt-bulk-btn danger" onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
+                <PermissionGate permission="invoices.delete"><button className="invt-bulk-btn danger" onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
                   <i className="fas fa-trash" /> Delete
-                </button>
+                </button></PermissionGate>
                 <button className="invt-bulk-btn neutral" onClick={clearSelection} type="button">
                   <i className="fas fa-xmark" /> Clear
                 </button>
@@ -288,11 +290,11 @@ const Invoices = () => {
               <thead>
                 <tr>
                   <th className="invt-th invt-th-check">
-                    {isSuperAdmin && (
+                    {canDeleteInvoice && (
                       <label className="invt-check-label">
                         <input type="checkbox" className="invt-check-input"
-                          checked={selectedIds.length === allDraftIds.length && allDraftIds.length > 0}
-                          onChange={() => toggleSelectAll(allDraftIds)} />
+                          checked={allIds.length > 0 && allIds.every(id => selectedIds.includes(id))}
+                          onChange={() => toggleSelectAll(allIds)} />
                         <span className="invt-check-box" />
                       </label>
                     )}
@@ -329,7 +331,7 @@ const Invoices = () => {
                   invoices.map((inv) => (
                     <tr key={inv.id} className={`invt-row ${selectedIds.includes(inv.id) ? 'is-selected' : ''} ${inv.is_overdue ? 'is-overdue' : ''}`}>
                       <td>
-                        {isSuperAdmin && inv.status === 'draft' && (
+                        {canDeleteInvoice && (
                           <label className="invt-check-label">
                             <input type="checkbox" className="invt-check-input"
                               checked={selectedIds.includes(inv.id)} onChange={() => toggleSelect(inv.id)} />
@@ -377,24 +379,23 @@ const Invoices = () => {
                       <td><StatusBadge status={inv.status} /></td>
                       <td>
                         <div className="invt-row-actions">
+                          <ReturnToDraft kind="invoice" document={inv} className="invt-action-btn" compact />
                           <button className="invt-action-btn view" title="View" onClick={() => navigate(`/invoices/${inv.id}`)}>
                             <i className="fas fa-eye" />
                           </button>
+                          <PermissionGate permission="invoices.delete"><button className="invt-action-btn delete" title="Delete" onClick={() => setConfirm({ open: true, type: 'delete', ids: [inv.id] })}>
+                                      <i className="fas fa-trash" />
+                                    </button></PermissionGate>
                           {inv.status === 'draft' && (
                             <>
-                              <button className="invt-action-btn edit" title="Edit" onClick={() => navigate(`/invoices/${inv.id}/edit`)}>
+                              <PermissionGate permission="invoices.update"><button className="invt-action-btn edit" title="Edit" onClick={() => navigate(`/invoices/${inv.id}/edit`)}>
                                 <i className="fas fa-pen" />
-                              </button>
+                              </button></PermissionGate>
                               {canFinalize && (
                                 <>
-                                  <button className="invt-action-btn finalize" title="Finalize Invoice" onClick={() => setConfirm({ open: true, type: 'finalize', id: inv.id })}>
+                                  <PermissionGate permission="invoices.finalize"><button className="invt-action-btn finalize" title="Finalize Invoice" onClick={() => setConfirm({ open: true, type: 'finalize', id: inv.id })}>
                                     <i className="fas fa-paper-plane" />
-                                  </button>
-                                  {isSuperAdmin && (
-                                    <button className="invt-action-btn delete" title="Delete" onClick={() => setConfirm({ open: true, type: 'delete', ids: [inv.id] })}>
-                                      <i className="fas fa-trash" />
-                                    </button>
-                                  )}
+                                  </button></PermissionGate>
                                 </>
                               )}
                             </>

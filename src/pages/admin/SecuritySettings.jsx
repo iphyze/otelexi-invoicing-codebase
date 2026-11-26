@@ -1,3 +1,5 @@
+import { usePermissions } from '../../permissions/usePermissions';
+import PermissionGate from '../../components/PermissionGate';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Header from '../../components/Header';
 import NavBar from '../../components/NavBar';
@@ -47,6 +49,7 @@ const deviceIcon = (type) => {
 };
 
 const SecuritySettings = () => {
+  const { can } = usePermissions();
   const { theme } = useThemeStore();
   const { showToast } = useToastStore();
   const me = useAuthStore((state) => state.user);
@@ -81,7 +84,9 @@ const SecuritySettings = () => {
     }
   }, [showToast]);
 
+  const viewSessions = can('security_settings.view_sessions');
   const loadSessions = useCallback(async () => {
+    if (!viewSessions) { setSessions([]); setSessionSummary({}); setSessionsLoading(false); return; }
     setSessionsLoading(true);
     try {
       const response = await adminService.getSecuritySessions(filters);
@@ -93,7 +98,7 @@ const SecuritySettings = () => {
     } finally {
       setSessionsLoading(false);
     }
-  }, [filters, showToast]);
+  }, [filters, showToast, viewSessions]);
 
   useEffect(() => { loadSettings(); }, [loadSettings]);
   useEffect(() => { loadSessions(); }, [loadSessions]);
@@ -200,7 +205,7 @@ const SecuritySettings = () => {
               </div>
 
               <div className="secset-limit-control">
-                <button type="button" onClick={() => setMaxDevices((value) => Math.max(1, Number(value || 1) - 1))} disabled={saving}><i className="fas fa-minus" /></button>
+                <PermissionGate permission="security_settings.update"><button type="button" onClick={() => setMaxDevices((value) => Math.max(1, Number(value || 1) - 1))} disabled={saving}><i className="fas fa-minus" /></button></PermissionGate>
                 <input
                   type="number"
                   min="1"
@@ -209,12 +214,12 @@ const SecuritySettings = () => {
                   onChange={(event) => setMaxDevices(event.target.value)}
                   aria-label="Maximum active devices"
                 />
-                <button type="button" onClick={() => setMaxDevices((value) => Math.min(20, Number(value || 1) + 1))} disabled={saving}><i className="fas fa-plus" /></button>
+                <PermissionGate permission="security_settings.update"><button type="button" onClick={() => setMaxDevices((value) => Math.min(20, Number(value || 1) + 1))} disabled={saving}><i className="fas fa-plus" /></button></PermissionGate>
               </div>
 
-              <button type="button" className="secset-save-btn" onClick={saveSettings} disabled={saving || Number(maxDevices) === Number(settings?.max_active_sessions)}>
+              <PermissionGate permission="security_settings.update"><button type="button" className="secset-save-btn" onClick={saveSettings} disabled={saving || Number(maxDevices) === Number(settings?.max_active_sessions)}>
                 {saving ? <><span className="secset-spinner" /> Saving...</> : <><i className="fas fa-floppy-disk" /> Save Device Limit</>}
-              </button>
+              </button></PermissionGate>
             </section>
 
             <section className={`secset-card theme-${theme}`}>
@@ -239,7 +244,7 @@ const SecuritySettings = () => {
             </section>
           </div>
 
-          <section className={`secset-card secset-sessions-card theme-${theme}`}>
+          <PermissionGate permission="security_settings.view_sessions"><section className={`secset-card secset-sessions-card theme-${theme}`}>
             <div className="secset-session-header">
               <div>
                 <span className="secset-eyebrow">Session oversight</span>
@@ -311,15 +316,15 @@ const SecuritySettings = () => {
                       <td>{fmtDate(session.signed_in_at)}</td>
                       <td>
                         <div className="secset-actions">
-                          <button
+                          <PermissionGate permission="security_settings.revoke_sessions"><button
                             type="button"
                             title={session.current ? 'Manage your current device from My Profile' : 'Sign out this device'}
                             disabled={session.current}
                             onClick={() => setConfirm({ type: 'session', session_key: session.session_key, user_name: session.user_name, device_name: session.device_name })}
                           >
                             <i className="fas fa-right-from-bracket" />
-                          </button>
-                          <button
+                          </button></PermissionGate>
+                          <PermissionGate permission="security_settings.revoke_sessions"><button
                             type="button"
                             className="danger"
                             title={session.user_id === me?.id ? 'Manage your own sessions from My Profile' : 'Sign out all devices for this user'}
@@ -327,7 +332,7 @@ const SecuritySettings = () => {
                             onClick={() => setConfirm({ type: 'user', user_id: session.user_id, user_name: session.user_name })}
                           >
                             <i className="fas fa-user-slash" />
-                          </button>
+                          </button></PermissionGate>
                         </div>
                       </td>
                     </tr>
@@ -346,7 +351,7 @@ const SecuritySettings = () => {
                 </div>
               </div>
             )}
-          </section>
+          </section></PermissionGate>
         </div>
       </div>
 

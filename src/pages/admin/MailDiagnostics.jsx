@@ -1,3 +1,5 @@
+import { usePermissions } from '../../permissions/usePermissions';
+import PermissionGate from '../../components/PermissionGate';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Header from '../../components/Header';
 import NavBar from '../../components/NavBar';
@@ -67,6 +69,7 @@ const ResultPanel = ({ result, type }) => {
 };
 
 const MailDiagnostics = () => {
+  const { can } = usePermissions();
   const { theme } = useThemeStore();
   const { user } = useAuthStore();
   const { showToast } = useToastStore();
@@ -101,7 +104,9 @@ const MailDiagnostics = () => {
     limit: 20,
   });
 
+  const viewHistory = can('mail_settings.view_delivery_history');
   const loadHistory = useCallback(async () => {
+    if (!viewHistory) { setHistory([]); setHistorySummary({}); setHistoryLoading(false); return; }
     setHistoryLoading(true);
     setHistoryError('');
     try {
@@ -114,7 +119,7 @@ const MailDiagnostics = () => {
     } finally {
       setHistoryLoading(false);
     }
-  }, [historyFilters]);
+  }, [historyFilters, viewHistory]);
 
   useEffect(() => {
     document.title = 'Otelex | Mail Diagnostics';
@@ -263,7 +268,7 @@ const MailDiagnostics = () => {
                   <span className="maildiag-chip"><i className="fas fa-paper-plane" /> Zoho SMTP</span>
                 </div>
 
-                <form className="maildiag-form" onSubmit={handleSend}>
+                <PermissionGate permission="mail_diagnostics.send_test"><form className="maildiag-form" onSubmit={handleSend}>
                   <div className="maildiag-field">
                     <label htmlFor="mail-recipient">Recipient email</label>
                     <div className="maildiag-input-wrap">
@@ -334,7 +339,7 @@ const MailDiagnostics = () => {
                   <button className="maildiag-primary-btn" type="submit" disabled={sending}>
                     {sending ? <><span className="maildiag-spinner" /> Sending test...</> : <><i className="fas fa-paper-plane" /> Send Test Email</>}
                   </button>
-                </form>
+                </form></PermissionGate>
 
                 <ResultPanel result={sendResult} type="Email test" />
               </section>
@@ -369,9 +374,9 @@ const MailDiagnostics = () => {
                 <div className="maildiag-card-head">
                   <div><h2>Connection Test</h2><p>Connect and authenticate without sending mail.</p></div>
                 </div>
-                <button className="maildiag-secondary-btn" type="button" onClick={handleConnectionTest} disabled={testingConnection || config?.configured === false}>
+                <PermissionGate permission="mail_diagnostics.test_connection"><button className="maildiag-secondary-btn" type="button" onClick={handleConnectionTest} disabled={testingConnection || config?.configured === false}>
                   {testingConnection ? <><span className="maildiag-spinner dark" /> Testing...</> : <><i className="fas fa-plug-circle-check" /> Test SMTP Connection</>}
-                </button>
+                </button></PermissionGate>
                 <ResultPanel result={connectionResult} type="Connection test" />
               </section>
 
@@ -387,15 +392,15 @@ const MailDiagnostics = () => {
             </aside>
           </div>
 
-          <section className="maildiag-card maildiag-history-card">
+          <PermissionGate permission="mail_settings.view_delivery_history"><section className="maildiag-card maildiag-history-card">
             <div className="maildiag-card-head maildiag-history-head">
               <div>
                 <h2>Delivery Activity</h2>
                 <p>Provider submission status, Brevo delivery events and automatic fallback attempts from the last recorded sends.</p>
               </div>
-              <button className="maildiag-history-refresh" type="button" onClick={loadHistory} disabled={historyLoading}>
+              <PermissionGate permission="mail_settings.view_delivery_history"><button className="maildiag-history-refresh" type="button" onClick={loadHistory} disabled={historyLoading}>
                 <i className={`fas ${historyLoading ? 'fa-spinner fa-spin' : 'fa-rotate'}`} /> Refresh
-              </button>
+              </button></PermissionGate>
             </div>
 
             <div className="maildiag-history-stats">
@@ -499,7 +504,7 @@ const MailDiagnostics = () => {
                 >Next</button>
               </div>
             )}
-          </section>
+          </section></PermissionGate>
         </div>
       </div>
     </div>

@@ -818,3 +818,7 @@
     animation: none;
   }
 }
+
+/* Keep consistent separation after the currency/exchange-rate row on all document forms. */
+.qf-currency-row { margin-bottom: 20px; }
+.qf-currency-row > .qf-field { margin-bottom: 0; }

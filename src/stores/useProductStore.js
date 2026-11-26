@@ -1,5 +1,6 @@
 // stores/useProductStore.js
 import { create } from 'zustand';
+import { scopedBusinessState, assertCurrentAccess } from '../permissions/accessEpoch';
 import { persist } from 'zustand/middleware';
 import productService from '../services/productService';
 
@@ -16,7 +17,7 @@ const DEFAULT_CAT_FILTERS = {
 
 const useProductStore = create(
   persist(
-    (set, get) => ({
+    scopedBusinessState((set, get, _store, epoch) => ({
       // ── Products ────────────────────────────────────────────
       products: [], meta: null, filters: { ...DEFAULT_FILTERS },
       loading: false, error: null,
@@ -239,9 +240,10 @@ const useProductStore = create(
 
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Products');
+        assertCurrentAccess(epoch);
         XLSX.writeFile(wb, 'Otelex_Products.xlsx');
       },
-    }),
+    })),
     {
       name: 'product-store',
       partialize: (s) => ({ filters: s.filters, catFilters: s.catFilters }),

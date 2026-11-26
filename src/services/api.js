@@ -1,4 +1,14 @@
 import axios from 'axios';
+import { currentAccessEpoch, currentSessionEpoch, currentAccountId, staleAccessError } from '../permissions/accessEpoch';
+import { publishSessionEvent } from '../utils/sessionSync';
+
+const isPublicRequest = config => String(config?.url || '').startsWith('/public/');
+const isAuthRequest = config => String(config?.url || '').startsWith('/auth/');
+const isCurrentRequest = config => isPublicRequest(config) || (config?._sessionEpoch === currentSessionEpoch()
+  && (isAuthRequest(config) || config?._accessEpoch === currentAccessEpoch()));
+const ensureCurrentRequest = config => { if (!isCurrentRequest(config)) throw staleAccessError(); };
+const userAccessMutations = new Set(['/users/create', '/users/edit', '/users/delete', '/users/deactivate']);
+
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost/otelex-server/api',
@@ -11,6 +21,7 @@ const api = axios.create({
 
 let csrfToken = null;
 let refreshPromise = null;
+let refreshSessionEpoch = null;
 let onSessionExpired = () => {};
 let onSessionRefreshed = () => {};
 
@@ -81,6 +92,15 @@ export const initialiseCsrfToken = async () => {
 };
 
 api.interceptors.request.use((config) => {
+  config._sessionEpoch ??= currentSessionEpoch();
+  config._accessEpoch ??= currentAccessEpoch();
+  ensureCurrentRequest(config);
+  // The header is an identity consistency assertion, never an authorization grant.
+  // Bootstrap/session checks intentionally discover the actual current cookie account.
+  const accountId = currentAccountId();
+  if (accountId != null && !isPublicRequest(config) && !['/auth/session', '/auth/csrf', '/auth/login', '/auth/mfa/verify', '/auth/mfa/resend', '/auth/device-limit/revoke', '/auth/forgot-password', '/auth/reset-password'].includes(config.url)) {
+    config.headers['X-Otelex-Account'] = accountId;
+  }
   if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
     // Let the browser generate the multipart boundary for PDF/logo uploads.
     if (typeof config.headers?.delete === 'function') {
@@ -95,10 +115,11 @@ api.interceptors.request.use((config) => {
   }
 
   return config;
-});
+}, error => { throw error; }, { synchronous: true });
 
 api.interceptors.response.use(
   (response) => {
+    ensureCurrentRequest(response.config);
     // Business mutations may create backend notifications. Let the authenticated
     // shell refresh the notification state immediately rather than waiting for
     // the next poll interval.
@@ -109,6 +130,10 @@ api.interceptors.response.use(
       && !requestUrl.includes('/auth/');
 
     if (shouldSignalActivity && typeof window !== 'undefined') {
+      if (userAccessMutations.has(requestUrl) && response.data?.status === 'success') {
+        window.dispatchEvent(new CustomEvent('otelex:permissions-changed'));
+        publishSessionEvent('permissions_changed');
+      }
       window.dispatchEvent(new CustomEvent('otelex:activity-completed'));
     }
 
@@ -116,8 +141,14 @@ api.interceptors.response.use(
   },
   async (error) => {
     const originalRequest = error.config || {};
+    if (originalRequest._sessionEpoch != null && !isCurrentRequest(originalRequest)) return Promise.reject(staleAccessError());
+    if (error.code === 'ERR_CANCELED') return Promise.reject(error);
     const requestUrl = originalRequest.url || '';
     const silentBootstrap = Boolean(originalRequest.authBootstrap);
+    if (error.response?.status === 409 && error.response?.data?.reason === 'account_changed') {
+      onSessionExpired({ reason: 'account_changed' }); // revalidate, do not sign out the other account
+      return Promise.reject(error);
+    }
     const shouldSkipRefresh = originalRequest.skipAuthRefresh
       || AUTH_NO_REFRESH_ENDPOINTS.some((endpoint) => requestUrl.includes(endpoint));
 
@@ -127,12 +158,18 @@ api.interceptors.response.use(
       originalRequest._csrfRetry = true;
       try {
         await initialiseCsrfToken();
+        ensureCurrentRequest(originalRequest);
         return api(originalRequest);
       } catch (csrfError) {
+        if (!isCurrentRequest(originalRequest)) return Promise.reject(staleAccessError());
         setCsrfToken(null);
         if (!silentBootstrap) onSessionExpired();
         return Promise.reject(csrfError);
       }
+    }
+
+    if (error.response?.status === 403 && !isPublicRequest(originalRequest) && !requestUrl.includes('/auth/') && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('otelex:permissions-changed'));
     }
 
     const sessionReason = error.response?.data?.reason;
@@ -163,31 +200,53 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        if (!csrfToken) {
-          await initialiseCsrfToken();
-        }
-
-        if (!refreshPromise) {
-          refreshPromise = api.post('/auth/refresh', {}, {
-            skipAuthRefresh: true,
-            skipRetry: true,
-          })
-            .then((response) => {
-              const data = response.data?.data || {};
-              setCsrfToken(data.csrf_token);
-              if (data.user) onSessionRefreshed(data.user, data.session_policy);
-              return response;
-            })
-            .finally(() => {
-              refreshPromise = null;
+        if (!refreshPromise || refreshSessionEpoch !== currentSessionEpoch()) {
+          const sessionEpoch = currentSessionEpoch();
+          refreshSessionEpoch = sessionEpoch;
+          const refresh = async () => {
+            if (sessionEpoch !== currentSessionEpoch()) throw staleAccessError();
+            // Another tab may have already rotated the shared HttpOnly cookies.
+            // Recheck under a browser-wide lock before rotating them again.
+            if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+              try {
+                const session = await api.get('/auth/session', { skipAuthRefresh: true, skipRetry: true, authBootstrap: true, timeout: 10000 });
+                const data = session.data?.data;
+                if (data?.authenticated && data.user) {
+                  await initialiseCsrfToken();
+                  if (sessionEpoch !== currentSessionEpoch()) throw staleAccessError();
+                  onSessionRefreshed(data.user, data.session_policy);
+                  return session;
+                }
+              } catch (error) {
+                if (error.response?.status !== 401) throw error;
+                if (terminalSessionReasons.includes(error.response?.data?.reason)) throw error;
+              }
+            }
+            if (sessionEpoch !== currentSessionEpoch()) throw staleAccessError();
+            await initialiseCsrfToken(); // CSRF cookie can be rotated in another tab
+            if (sessionEpoch !== currentSessionEpoch()) throw staleAccessError();
+            const response = await api.post('/auth/refresh', {}, {
+              skipAuthRefresh: true, skipRetry: true, timeout: 15000,
             });
+            if (sessionEpoch !== currentSessionEpoch()) throw staleAccessError();
+            const data = response.data?.data || {};
+            setCsrfToken(data.csrf_token);
+            if (data.user) onSessionRefreshed(data.user, data.session_policy);
+            return response;
+          };
+          const promise = (typeof navigator !== 'undefined' && navigator.locks?.request
+            ? navigator.locks.request('otelex-auth-refresh', refresh) : refresh());
+          refreshPromise = promise.finally(() => { if (refreshPromise === pendingRefresh) refreshPromise = null; });
+          const pendingRefresh = refreshPromise;
         }
-
         await refreshPromise;
+        ensureCurrentRequest(originalRequest);
         return api(originalRequest);
       } catch (refreshError) {
+        if (!isCurrentRequest(originalRequest)) return Promise.reject(staleAccessError());
         setCsrfToken(null);
-        if (!silentBootstrap) {
+        const transientPassiveFailure = originalRequest.permissionPoll && ![401, 403].includes(refreshError.response?.status);
+        if (!silentBootstrap && !transientPassiveFailure) {
           onSessionExpired({
             reason: refreshError.response?.data?.reason || 'session_expired',
             message: refreshError.response?.data?.message || null,
@@ -205,6 +264,7 @@ api.interceptors.response.use(
         const nextRetry = currentRetry + 1;
         originalRequest._fetchRetryCount = nextRetry;
         await sleep(retryDelay(error, nextRetry));
+        ensureCurrentRequest(originalRequest);
         return api(originalRequest);
       }
     }

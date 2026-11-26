@@ -9,6 +9,7 @@ import useSettingsStore from '../../stores/useSettingsStore';
 const PreviewQuotationPDF = ({ doc }) => {
   const { theme } = useThemeStore();
   const { settings } = useSettingsStore();
+  const bank = doc.bank_details;
 
   const { id, 
     invoice_number, 
@@ -245,6 +246,13 @@ const PreviewQuotationPDF = ({ doc }) => {
             This quotation presents the proposed price and applicable tax only.
             Payment should be made after an approved proforma invoice or final invoice is issued.
           </p>
+          {bank && <div className='pdf-quotation-bank'>
+            <p className='pdf-quotation-notice-title'>Bank Details (for reference)</p>
+            <p className='pdf-quotation-notice-text'>Bank: {bank.bank_name}</p>
+            <p className='pdf-quotation-notice-text'>Account Name: {bank.account_name}</p>
+            <p className='pdf-quotation-notice-text'>Account Number: {bank.account_number}</p>
+            {bank.bank_branch && <p className='pdf-quotation-notice-text'>Branch: {bank.bank_branch}</p>}
+          </div>}
         </div>
 
         <div className='pdf-total-box'>

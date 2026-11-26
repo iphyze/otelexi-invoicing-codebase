@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 // pages/payments/PaymentLinks.jsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -130,9 +131,9 @@ const PaymentLinks = () => {
               <h1>Track every payment request safely</h1>
               <p>Create payment requests from invoice details, email customers, verify Paystack transactions, and keep manual payment instructions separate from received payments.</p>
             </div>
-            <button type="button" className="plink-hero-btn" onClick={() => navigate('/invoices')}>
+            <PermissionGate permission="invoices.view"><button type="button" className="plink-hero-btn" onClick={() => navigate('/invoices')}>
               <i className="fas fa-file-invoice" /> Go to Invoices
-            </button>
+            </button></PermissionGate>
           </section>
 
           <div className="plink-toolbar">
@@ -157,9 +158,9 @@ const PaymentLinks = () => {
             <button className="list-clear-filters-btn" onClick={handleClearFilters} type="button" disabled={!hasActiveFilters} title="Clear all payment request filters">
               <i className="fas fa-filter-circle-xmark" /> Clear Filters
             </button>
-            <button className="plink-export" type="button" disabled={!paymentLinks.length} onClick={downloadPaymentLinksExcel}>
+            <PermissionGate permission="payment_links.export"><button className="plink-export" type="button" disabled={!paymentLinks.length} onClick={downloadPaymentLinksExcel}>
               <i className="fas fa-file-excel" /> Export
-            </button>
+            </button></PermissionGate>
           </div>
 
           <div className="plink-table-card">
@@ -196,7 +197,7 @@ const PaymentLinks = () => {
                       {link.provider_reference && <small>{link.provider_reference}</small>}
                     </td>
                     <td>
-                      <button type="button" className="plink-invoice-btn" onClick={() => navigate(`/invoices/${link.invoice_id}`)}>{link.invoice_number}</button>
+                      <PermissionGate permission="invoices.view"><button type="button" className="plink-invoice-btn" onClick={() => navigate(`/invoices/${link.invoice_id}`)}>{link.invoice_number}</button></PermissionGate>
                       <span>{link.client_name}</span>
                     </td>
                     <td><span className={`plink-provider ${link.provider}`}><i className={`fas ${providerIcon[link.provider] || 'fa-money-bill'}`} /> {link.provider}</span></td>
@@ -207,9 +208,9 @@ const PaymentLinks = () => {
                       <div className="plink-row-actions">
                         {link.payment_url && <button type="button" title="Copy payment link" onClick={() => copyText(link.payment_url, 'Payment link copied.')}><i className="fas fa-copy" /></button>}
                         {link.payment_url && link.provider === 'paystack' && <button type="button" title="Open checkout" onClick={() => window.open(link.payment_url, '_blank', 'noopener,noreferrer')}><i className="fas fa-arrow-up-right-from-square" /></button>}
-                        {['pending', 'processing'].includes(link.status) && <button type="button" title="Email request" onClick={() => setConfirm({ open: true, type: 'send', link })}><i className="fas fa-envelope" /></button>}
-                        {link.provider === 'paystack' && ['pending', 'processing', 'failed'].includes(link.status) && <button type="button" title="Verify" onClick={() => setConfirm({ open: true, type: 'verify', link })}><i className="fas fa-shield-halved" /></button>}
-                        {['pending', 'processing'].includes(link.status) && <button type="button" title="Cancel" className="danger" onClick={() => setConfirm({ open: true, type: 'cancel', link })}><i className="fas fa-ban" /></button>}
+                        {['pending', 'processing'].includes(link.status) && <PermissionGate permission="payment_links.send"><button type="button" title="Email request" onClick={() => setConfirm({ open: true, type: 'send', link })}><i className="fas fa-envelope" /></button></PermissionGate>}
+                        {link.provider === 'paystack' && ['pending', 'processing', 'failed'].includes(link.status) && <PermissionGate permission="payment_links.verify"><button type="button" title="Verify" onClick={() => setConfirm({ open: true, type: 'verify', link })}><i className="fas fa-shield-halved" /></button></PermissionGate>}
+                        {['pending', 'processing'].includes(link.status) && <PermissionGate permission="payment_links.cancel"><button type="button" title="Cancel" className="danger" onClick={() => setConfirm({ open: true, type: 'cancel', link })}><i className="fas fa-ban" /></button></PermissionGate>}
                       </div>
                     </td>
                   </motion.tr>

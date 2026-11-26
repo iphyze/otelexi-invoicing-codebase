@@ -2,6 +2,7 @@
 import api from './api';
 
 const userService = {
+  getPermissionOptions: (id) => api.get('/users/permission-options', { params: id == null ? {} : { id } }),
   getUsers:       (params)      => api.get('/users', { params }),
   getSingleUser:  (id)          => api.get(`/user`, { params: { id } }),
   searchUsers:    (search)      => api.get('/users/search', { params: { search } }),

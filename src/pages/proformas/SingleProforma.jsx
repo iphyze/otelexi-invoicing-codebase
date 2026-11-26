@@ -1,3 +1,7 @@
+import ReturnToDraft from '../../components/documents/ReturnToDraft';
+import DocumentBankDetails from '../../components/documents/DocumentBankDetails';
+import PermissionGate from '../../components/PermissionGate';
+import { usePermissions } from '../../permissions/usePermissions';
 // pages/proformas/SingleProforma.jsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -65,8 +69,9 @@ const SingleProforma = () => {
   const p = proforma;
   const status     = p?.is_expired ? 'expired' : p?.status;
   const statusMeta = STATUS_META[status] || STATUS_META.draft;
-  const isAdmin    = ['super_admin', 'admin'].includes(user?.role);
-  const isMine     = p && (user?.id === p.created_by?.id || isAdmin);
+  const { can } = usePermissions();
+  const canViewAll = can('proformas.view_all');
+  const isMine     = p && (Number(user?.id) === Number(p.created_by?.id) || canViewAll);
 
   const doAction = async (type) => {
     setActionLoading(true);
@@ -116,7 +121,7 @@ const SingleProforma = () => {
 
   const confirmConfig = {
     approve:          { title: 'Approve Proforma',     msg: 'Mark this proforma as approved for workflow tracking? Approval is optional for conversion.',     btn: 'Approve',           variant: 'success' },
-    delete:           { title: 'Delete Proforma',      msg: 'Permanently delete this draft proforma? This cannot be undone.',                  btn: 'Yes, Delete',       variant: 'danger' },
+    delete:           { title: 'Delete Proforma',      msg: 'Permanently delete this document and any converted descendants, payments, receipts, credit notes, refunds, delivery notes and links? Stock and source status will be rolled back. This does not refund money, recall emails or retrieve delivered goods. Confirm only after reconciling external activity. This cannot be undone.',                  btn: 'Delete & Roll Back',       variant: 'danger' },
     'convert-invoice':{ title: 'Convert to Invoice',  msg: proformaConversionMessage(p?.status), btn: 'Convert to Invoice', variant: 'success' },
   };
 
@@ -180,44 +185,45 @@ const SingleProforma = () => {
                 </div>
 
                 <div className="sp-hero-actions">
+                  <ReturnToDraft kind="proforma" document={p} className="sp-act-btn" />
 
                   {/* ── PDF Download — always visible when proforma is loaded ── */}
                   {/* <PDFDownloadButton type="proforma" doc={p} label="Download PDF"/> */}
                 
-                <button className='pdf-dl-btn' type="button" onClick={() => navigate(`/proformas/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button>
+                <PermissionGate permission="proformas.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/proformas/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>
 
-                  {p.status === 'draft' && isMine && (
-                    <>
-                      <button className="sp-act-btn primary" onClick={() => navigate(`/proformas/${id}/edit`)} type="button">
-                        <i className="fas fa-pen" /> Edit
-                      </button>
-                      <button className="sp-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
-                        <i className="fas fa-paper-plane" /> Email PDF
-                      </button>
-                      <button className="sp-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button">
+                  {isMine && (<PermissionGate permission="proformas.delete"><button className="sp-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete and roll back">
                         <i className="fas fa-trash" />
-                      </button>
+                      </button></PermissionGate>)}
+                {p.status === 'draft' && isMine && (
+                    <>
+                      <PermissionGate permission="proformas.update"><button className="sp-act-btn primary" onClick={() => navigate(`/proformas/${id}/edit`)} type="button">
+                        <i className="fas fa-pen" /> Edit
+                      </button></PermissionGate>
+                      <PermissionGate permission="proformas.send"><button className="sp-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
+                        <i className="fas fa-paper-plane" /> Email PDF
+                      </button></PermissionGate>
                     </>
                   )}
                   {['sent', 'approved'].includes(p.status) && isMine && (
-                    <button className="sp-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
+                    <PermissionGate permission="proformas.send"><button className="sp-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
                       <i className="fas fa-envelope" /> Email PDF
-                    </button>
+                    </button></PermissionGate>
                   )}
                   {p.status === 'sent' && !p.is_expired && isMine && (
                     <>
-                      <button className="sp-act-btn approve" onClick={() => setConfirm({ open: true, type: 'approve' })} type="button">
+                      <PermissionGate permission="proformas.approve"><button className="sp-act-btn approve" onClick={() => setConfirm({ open: true, type: 'approve' })} type="button">
                         <i className="fas fa-circle-check" /> Approve
-                      </button>
-                      <button className="sp-act-btn reject" onClick={() => setRejectOpen(true)} type="button">
+                      </button></PermissionGate>
+                      <PermissionGate permission="proformas.reject"><button className="sp-act-btn reject" onClick={() => setRejectOpen(true)} type="button">
                         <i className="fas fa-circle-xmark" /> Reject
-                      </button>
+                      </button></PermissionGate>
                     </>
                   )}
                   {!p.is_expired && ['draft', 'sent', 'approved'].includes(p.status) && isMine && (
-                    <button className="sp-act-btn invoice" onClick={() => setConfirm({ open: true, type: 'convert-invoice' })} type="button">
+                    <PermissionGate permission="proformas.convert_invoice"><button className="sp-act-btn invoice" onClick={() => setConfirm({ open: true, type: 'convert-invoice' })} type="button">
                       <i className="fas fa-file-invoice" /> Convert to Invoice
-                    </button>
+                    </button></PermissionGate>
                   )}
                   
                 </div>
@@ -275,6 +281,7 @@ const SingleProforma = () => {
                       </div>
                     ) : null)}
                   </div>
+                  <DocumentBankDetails bank={p.bank_details} />
                 </motion.div>
 
                 {/* Financial Summary */}

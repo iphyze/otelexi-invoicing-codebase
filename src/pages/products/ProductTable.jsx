@@ -1,10 +1,11 @@
+import PermissionGate from '../../components/PermissionGate';
+import { usePermissions } from '../../permissions/usePermissions';
 // pages/products/ProductTable.jsx
 import React, { useEffect, useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useProductStore from '../../stores/useProductStore';
 import useThemeStore from '../../stores/useThemeStore';
 import useToastStore from '../../stores/useToastStore';
-import useAuthStore from '../../stores/useAuthStore';
 import SelectInput from '../../components/SelectInput';
 import ConfirmModal from '../../components/modals/ConfirmModal';
 import { ProductFormModal } from './ProductModals';
@@ -90,7 +91,7 @@ const EmptyState = ({ onNew, error, onRetry, theme, canManage }) => (
     <div className="pt-empty-actions">
       {error
         ? <button className="pt-empty-btn primary" onClick={onRetry}><i className="fas fa-rotate-right" /> Retry</button>
-        : canManage ? <button className="pt-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> Add New Product</button> : null
+        : canManage ? <PermissionGate permission="products.create"><button className="pt-empty-btn primary" onClick={onNew}><i className="fas fa-plus" /> Add New Product</button></PermissionGate> : null
       }
     </div>
   </div>
@@ -101,9 +102,9 @@ const ProductTable = () => {
   const { theme } = useThemeStore();
   const navigate = useNavigate();
   const { showToast } = useToastStore();
-  const { user } = useAuthStore();
-  const canManage = ['super_admin', 'admin'].includes(user?.role);
-  const canDelete = user?.role === 'super_admin';
+  const { can } = usePermissions();
+  const canManage = can('products.create') || can('products.update') || can('products.import') || can('products.deactivate') || can('products.delete');
+  const canDelete = can('products.delete');
 
   const {
     products, meta, filters, loading, error,
@@ -244,7 +245,7 @@ const ProductTable = () => {
           <SelectInput options={SORT_OPTS} value={filters.sortBy} onChange={(v) => setFilter('sortBy', v)} className="pt-filter-select" />
           <SelectInput options={UOM_OPTS}  value={filters.unit_of_measure} onChange={(v) => setFilter('unit_of_measure', v)} className="pt-filter-select" clearable />
           <SelectInput options={LIMIT_OPTS} value={filters.limit} onChange={(v) => setFilter('limit', Number(v))} className="pt-filter-select" />
-          <button
+          <PermissionGate permission="products.export"><button
             className="pt-btn-download"
             onClick={() => downloadProductsExcel()}
             type="button"
@@ -252,35 +253,35 @@ const ProductTable = () => {
             title="Export to Excel"
           >
             <i className="fas fa-file-excel" /> Export
-          </button>
+          </button></PermissionGate>
           {canManage && (
             <>
-              <button className="pt-btn-import" onClick={() => navigate('/products/import')} type="button">
+              <PermissionGate permission="products.import"><button className="pt-btn-import" onClick={() => navigate('/products/import')} type="button">
                 <i className="fas fa-file-import" /> Import Products
-              </button>
-              <button className="pt-btn-primary" onClick={() => setModal({ type: 'product', data: null })} type="button">
+              </button></PermissionGate>
+              <PermissionGate permission="products.create"><button className="pt-btn-primary" onClick={() => setModal({ type: 'product', data: null })} type="button">
                 <i className="fas fa-plus" /> New Product
-              </button>
+              </button></PermissionGate>
             </>
           )}
         </div>
       </div>
 
       {/* ── Bulk Bar ─────────────────────────────────────────── */}
-      {selectedIds.length > 0 && canManage && (
+      {selectedIds.length > 0 && (can('products.deactivate') || canDelete) && (
         <div className={`pt-bulk-bar theme-${theme}`}>
           <span className="pt-bulk-count"><i className="fas fa-square-check" /> {selectedIds.length} selected</span>
           <div className="pt-bulk-actions">
             {filters.status === 'active' && (
-              <button className="pt-bulk-btn warning"
+              <PermissionGate permission="products.deactivate"><button className="pt-bulk-btn warning"
                 onClick={() => setConfirm({ open: true, type: 'deactivate', ids: selectedIds })} type="button">
                 <i className="fas fa-toggle-off" /> Deactivate
-              </button>
+              </button></PermissionGate>
             )}
-            {canDelete && <button className="pt-bulk-btn danger"
+            {canDelete && <PermissionGate permission="products.delete"><button className="pt-bulk-btn danger"
               onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
               <i className="fas fa-trash" /> Delete
-            </button>}
+            </button></PermissionGate>}
             <button className="pt-bulk-btn neutral" onClick={clearSelection} type="button">
               <i className="fas fa-xmark" /> Clear
             </button>
@@ -294,7 +295,7 @@ const ProductTable = () => {
           <thead>
             <tr>
               <th className="pt-th pt-th-check">
-                {canManage && (
+                {(can('products.deactivate') || canDelete) && (
                   <label className="pt-check-label">
                     <input type="checkbox" className="pt-check-input"
                       checked={allSelected}
@@ -339,7 +340,7 @@ const ProductTable = () => {
                 <td colSpan={9} style={{ padding: 0, border: 'none' }}>
                   <EmptyState
                     error={error} theme={theme}
-                    canManage={canManage}
+                    canManage={can('products.create')}
                     onNew={() => setModal({ type: 'product', data: null })}
                     onRetry={handleRetry}
                   />
@@ -349,7 +350,7 @@ const ProductTable = () => {
               products.map((product) => (
                 <tr key={product.id} className={`pt-row ${selectedIds.includes(product.id) ? 'is-selected' : ''}`}>
                   <td>
-                    {canManage && (
+                    {(can('products.deactivate') || canDelete) && (
                       <label className="pt-check-label">
                         <input type="checkbox" className="pt-check-input"
                           checked={selectedIds.includes(product.id)}
@@ -396,21 +397,21 @@ const ProductTable = () => {
                         onClick={() => navigate(`/products/${product.id}`)}>
                         <i className="fas fa-eye" />
                       </button>
-                      {canManage && <button className="pt-action-btn edit" title="Edit"
+                      {canManage && <PermissionGate permission="products.update"><button className="pt-action-btn edit" title="Edit"
                         onClick={() => setModal({ type: 'product', data: product })}>
                         <i className="fas fa-pen" />
-                      </button>}
+                      </button></PermissionGate>}
                       {canManage && product.is_active === 1 && (
-                        <button className="pt-action-btn deactivate" title="Deactivate"
+                        <PermissionGate permission="products.deactivate"><button className="pt-action-btn deactivate" title="Deactivate"
                           onClick={() => setConfirm({ open: true, type: 'deactivate', ids: [product.id] })}>
                           <i className="fas fa-toggle-off" />
-                        </button>
+                        </button></PermissionGate>
                       )}
                       {canDelete && (
-                        <button className="pt-action-btn delete" title="Delete"
+                        <PermissionGate permission="products.delete"><button className="pt-action-btn delete" title="Delete"
                           onClick={() => setConfirm({ open: true, type: 'delete', ids: [product.id] })}>
                           <i className="fas fa-trash" />
-                        </button>
+                        </button></PermissionGate>
                       )}
                     </div>
                   </td>

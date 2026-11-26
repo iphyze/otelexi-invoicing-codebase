@@ -1,3 +1,5 @@
+import { usePermissions } from '../../permissions/usePermissions';
+import PermissionGate from '../../components/PermissionGate';
 // pages/users/Users.jsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
@@ -52,6 +54,7 @@ const SkeletonRow = () => (
 );
 
 const Users = () => {
+  const { can } = usePermissions();
   const { theme } = useThemeStore();
   const navigate  = useNavigate();
   const { showToast } = useToastStore();
@@ -64,15 +67,14 @@ const Users = () => {
   } = useUserStore();
 
   const [nav, setNav]             = useState(false);
-  const [userModal, setUserModal] = useState({ open: false, user: null });
+  const [userModal, setUserModal] = useState(false);
   const [confirm, setConfirm]     = useState({ open: false, type: '', ids: [] });
   const [actionLoading, setActionLoading] = useState(false);
   const [searchInput, setSearchInput]     = useState(filters.search || '');
   const searchRef = useRef(null);
 
-  // Guard: user and role administration belongs to the Super Admin only
+  // Route permission is enforced by PermissionRoute.
   useEffect(() => {
-    if (me && me.role !== 'super_admin') { navigate('/profile'); return; }
     document.title = 'Otelex | User Management';
     fetchUsers();
   }, []);
@@ -167,23 +169,23 @@ const Users = () => {
             </div>
             <div className="use-toolbar-right">
               <SelectInput options={LIMIT_OPTS} value={filters.limit} onChange={(v) => setFilter('limit', Number(v))} className="use-filter-sel" />
-              <button className="use-btn-primary" onClick={() => setUserModal({ open: true, user: null })} type="button">
+              <PermissionGate permission="users.create"><button className="use-btn-primary" onClick={() => setUserModal(true)} type="button">
                 <i className="fas fa-user-plus" /> New User
-              </button>
+              </button></PermissionGate>
             </div>
           </div>
 
           {/* Bulk bar */}
-          {selectedIds.length > 0 && (
+          {selectedIds.length > 0 && (can('users.delete') || can('users.deactivate')) && (
             <div className={`use-bulk-bar theme-${theme}`}>
               <span className="use-bulk-count"><i className="fas fa-square-check" /> {selectedIds.length} selected</span>
               <div className="use-bulk-actions">
-                <button className="use-bulk-btn warning" onClick={() => setConfirm({ open: true, type: 'deactivate', ids: selectedIds })} type="button">
+                <PermissionGate permission="users.deactivate"><button className="use-bulk-btn warning" onClick={() => setConfirm({ open: true, type: 'deactivate', ids: selectedIds })} type="button">
                   <i className="fas fa-user-slash" /> Deactivate
-                </button>
-                <button className="use-bulk-btn danger" onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
+                </button></PermissionGate>
+                <PermissionGate permission="users.delete"><button className="use-bulk-btn danger" onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
                   <i className="fas fa-trash" /> Delete
-                </button>
+                </button></PermissionGate>
                 <button className="use-bulk-btn neutral" onClick={clearSelection} type="button">
                   <i className="fas fa-xmark" /> Clear
                 </button>
@@ -197,10 +199,10 @@ const Users = () => {
               <thead>
                 <tr>
                   <th className="use-th use-th-check">
-                    <label className="use-check-label">
+                    {(can('users.delete') || can('users.deactivate')) && (<label className="use-check-label">
                       <input type="checkbox" className="use-check-input" checked={allSelected} onChange={() => toggleSelectAll(allIds)} />
                       <span className="use-check-box" />
-                    </label>
+                    </label>)}
                   </th>
                   <th className="use-th">User</th>
                   <th className="use-th">Role</th>
@@ -230,8 +232,7 @@ const Users = () => {
                   users.map((u) => (
                     <tr key={u.id} className={`use-row ${selectedIds.includes(u.id) ? 'is-selected' : ''} ${!u.is_active ? 'is-inactive' : ''}`}>
                       <td>
-                        {u.id !== me?.id && (
-                          <label className="use-check-label">
+                        {u.id !== me?.id && (can('users.delete') || can('users.deactivate')) && (<label className="use-check-label">
                             <input type="checkbox" className="use-check-input" checked={selectedIds.includes(u.id)} onChange={() => toggleSelect(u.id)} />
                             <span className="use-check-box" />
                           </label>
@@ -257,20 +258,20 @@ const Users = () => {
                       <td><span className="use-date">{fmtDate(u.created_at)}</span></td>
                       <td>
                         <div className="use-row-actions">
-                          <button className="use-action-btn edit" title="Edit user" onClick={() => setUserModal({ open: true, user: u })} type="button">
+                          <PermissionGate permission="users.update"><button className="use-action-btn edit" title="Edit user" onClick={() => navigate(`/settings/users/${u.id}/edit`)} type="button">
                             <i className="fas fa-pen" />
-                          </button>
+                          </button></PermissionGate>
                           {u.id !== me?.id && (
                             <>
-                              <button className="use-action-btn edit" title="Reset email MFA" onClick={() => setConfirm({ open: true, type: 'mfa', ids: [u.id] })} type="button">
+                              <PermissionGate permission="security_settings.reset_mfa"><button className="use-action-btn edit" title="Reset email MFA" onClick={() => setConfirm({ open: true, type: 'mfa', ids: [u.id] })} type="button">
                                 <i className="fas fa-shield-halved" />
-                              </button>
-                              <button className="use-action-btn deactivate" title="Deactivate" onClick={() => setConfirm({ open: true, type: 'deactivate', ids: [u.id] })} type="button">
+                              </button></PermissionGate>
+                              <PermissionGate permission="users.deactivate"><button className="use-action-btn deactivate" title="Deactivate" onClick={() => setConfirm({ open: true, type: 'deactivate', ids: [u.id] })} type="button">
                                 <i className="fas fa-user-slash" />
-                              </button>
-                              <button className="use-action-btn delete" title="Delete" onClick={() => setConfirm({ open: true, type: 'delete', ids: [u.id] })} type="button">
+                              </button></PermissionGate>
+                              <PermissionGate permission="users.delete"><button className="use-action-btn delete" title="Delete" onClick={() => setConfirm({ open: true, type: 'delete', ids: [u.id] })} type="button">
                                 <i className="fas fa-trash" />
-                              </button>
+                              </button></PermissionGate>
                             </>
                           )}
                         </div>
@@ -304,9 +305,8 @@ const Users = () => {
 
       {/* Modals */}
       <UserModal
-        open={userModal.open}
-        user={userModal.user}
-        onClose={() => setUserModal({ open: false, user: null })}
+        open={userModal && can('users.create')}
+        onClose={() => setUserModal(false)}
         onSuccess={(msg) => { showToast(msg, 'success'); fetchUsers(); }}
       />
 

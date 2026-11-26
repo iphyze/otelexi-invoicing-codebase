@@ -1,3 +1,4 @@
+import PermissionGate from '../../components/PermissionGate';
 // pages/products/ProductModals.jsx
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -183,7 +184,7 @@ const Textarea = ({ error, ...props }) => (
 );
 
 // ── Inline Category Quick-Add ─────────────────────────────────────
-const QuickAddCategory = ({ open, onClose, onCreated, theme }) => {
+const QuickAddCategoryInner = ({ open, onClose, onCreated, theme }) => {
   const { createCategory } = useProductStore();
   const { showToast } = useToastStore();
   const [form, setForm] = useState({ name: '', description: '' });
@@ -294,7 +295,9 @@ const EMPTY_PRODUCT = {
 };
 
 // ── PRODUCT FORM MODAL ────────────────────────────────────────────
-export const ProductFormModal = ({ open, onClose, product = null }) => {
+const QuickAddCategory = props => <PermissionGate permission="categories.create"><QuickAddCategoryInner {...props} /></PermissionGate>;
+
+const ProductFormModalInner = ({ open, onClose, product = null }) => {
   const { theme } = useThemeStore();
   const { createProduct, editProduct, categoryOptions, fetchCategoryOptions } = useProductStore();
   const { showToast } = useToastStore();
@@ -406,7 +409,7 @@ export const ProductFormModal = ({ open, onClose, product = null }) => {
                 error={errors.category_id}
               />
             </div>
-            <button
+            <PermissionGate permission="categories.create"><button
               type="button"
               className="pm-add-cat-btn"
               onClick={() => setCatModalOpen(true)}
@@ -414,7 +417,7 @@ export const ProductFormModal = ({ open, onClose, product = null }) => {
             >
               <i className="fas fa-plus" />
               <span>New</span>
-            </button>
+            </button></PermissionGate>
           </div>
           {errors.category_id && (
             <span className="pm-error"><i className="fas fa-circle-exclamation" /> {errors.category_id}</span>
@@ -584,7 +587,7 @@ const validateCategory = (form) => {
   return e;
 };
 
-export const CategoryFormModal = ({ open, onClose, category = null }) => {
+const CategoryFormModalInner = ({ open, onClose, category = null }) => {
   const { theme } = useThemeStore();
   const { createCategory, editCategory } = useProductStore();
   const { showToast } = useToastStore();
@@ -668,5 +671,19 @@ export const CategoryFormModal = ({ open, onClose, category = null }) => {
     </SlideOver>
   );
 };
+
+
+
+export const ProductFormModal = (props) => (
+  <PermissionGate permission={props.product ? "products.update" : "products.create"}>
+    <ProductFormModalInner {...props} />
+  </PermissionGate>
+);
+
+export const CategoryFormModal = (props) => (
+  <PermissionGate permission={props.category ? "categories.update" : "categories.create"}>
+    <CategoryFormModalInner {...props} />
+  </PermissionGate>
+);
 
 export default { ProductFormModal, CategoryFormModal };
