@@ -1,3 +1,4 @@
+import { visibleTaxIdentifiers } from '../../utils/documentTaxIdentifiers';
 import React from 'react';
 import './PreviewInvoicePDF.css';
 import { amountInWords, formatCurrencyDecimals, formatWithDecimals, STATUS_META } from '../../utils/helper';
@@ -126,6 +127,7 @@ const PreviewProformaPDF = ({ doc }) => {
         </div>
       </div>
 
+      {visibleTaxIdentifiers(doc).length > 0 && <div className='pdf-company-tax'>{visibleTaxIdentifiers(doc).map(([label,value]) => <span key={label}><strong>{label}:</strong> {value}</span>)}</div>}
       {/* Client Info */}
       <div className='pdf-data-flexbox'>
 
@@ -222,15 +224,10 @@ const PreviewProformaPDF = ({ doc }) => {
         })}
 
         {/* Empty Rows */}
-        {items.length < 8 &&
-          [...Array(8 - items.length)].map((_, i) => (
+        {items.length < 5 &&
+          [...Array(5 - items.length)].map((_, i) => (
             <div key={i} className='pdf-flex-table pdf-flex-table-body pdf-flex-table-body-empty'>
-              <div className='pdf-tab-data pdf-tab-data-sn'></div>
-              <div className='pdf-tab-data pdf-tab-data-desc'></div>
-              <div className='pdf-tab-data pdf-tab-data-val'></div>
-              <div className='pdf-tab-data pdf-tab-data-val'></div>
-              <div className='pdf-tab-data pdf-tab-data-amt'></div>
-              <div className='pdf-tab-data pdf-tab-data-amt'></div>
+              <div className='pdf-tab-data pdf-tab-data-sn'></div><div className='pdf-tab-data pdf-tab-data-desc'></div><div className='pdf-tab-data pdf-tab-data-amt'></div><div className='pdf-tab-data pdf-tab-data-val'></div><div className='pdf-tab-data pdf-tab-data-val'></div><div className='pdf-tab-data pdf-tab-data-amt'></div><div className='pdf-tab-data pdf-tab-data-amt'></div>
             </div>
           ))}
 

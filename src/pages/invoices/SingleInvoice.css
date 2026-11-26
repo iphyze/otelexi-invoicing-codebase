@@ -1404,3 +1404,10 @@
     cursor: not-allowed;
     transform: none;
 }
+
+/* Permission combinations can expose every action simultaneously. */
+.sinv-hero { min-width: 0; max-width: 100%; }
+.sinv-hero-left { min-width: 0; max-width: 100%; }
+.sinv-hero-actions { flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.sinv-hero-actions > * { min-width: 0; max-width: 100%; }
+.sinv-hero-actions button, .sinv-hero-actions a { white-space: normal; overflow-wrap: anywhere; text-align: center; }

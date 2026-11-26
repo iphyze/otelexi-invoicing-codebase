@@ -191,6 +191,7 @@ const SingleProforma = () => {
                   {/* <PDFDownloadButton type="proforma" doc={p} label="Download PDF"/> */}
                 
                 <PermissionGate permission="proformas.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/proformas/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>
+                <PDFDownloadButton type="proforma" doc={p} label="Print" printMode />
 
                   {isMine && (<PermissionGate permission="proformas.delete"><button className="sp-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete and roll back">
                         <i className="fas fa-trash" />

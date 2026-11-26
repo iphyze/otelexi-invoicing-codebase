@@ -1,5 +1,7 @@
 import AdditionalBankAccounts from './AdditionalBankAccounts';
 import PermissionGate from '../../components/PermissionGate';
+import { usePermissions } from '../../permissions/usePermissions';
+import '../../components/BrandCheckbox.css';
 // pages/settings/CompanySettings.jsx
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
@@ -13,8 +15,8 @@ import { useNavigate } from 'react-router-dom';
 import './CompanySettings.css';
 import LogoPlaceHolder from '../../assets/images/otelexi/logo-placeholder.png';
 
-const Section = ({ icon, title, children, theme }) => (
-  <div className={`set-section theme-${theme}`}>
+const Section = ({ icon, title, children, theme, className = '' }) => (
+  <div className={`set-section theme-${theme}${className ? ` ${className}` : ''}`}>
     <div className="set-section-header">
       <div className="set-section-icon"><i className={`fas ${icon}`} /></div>
       <h3 className="set-section-title">{title}</h3>
@@ -37,6 +39,8 @@ const Field = ({ label, required, hint, error, children }) => (
 
 const CompanySettings = () => {
   const { theme } = useThemeStore();
+  const { can } = usePermissions();
+  const originalCheckout = useRef(true);
   const navigate = useNavigate();
   const { showToast } = useToastStore();
   const { settings, loading, saving, fetchSettings, updateSettings, uploadLogo } = useSettingsStore();
@@ -58,7 +62,8 @@ const CompanySettings = () => {
     fetchSettings().then(fresh => {
       if (!active) return;
       originalBanks.current = fresh.additional_bank_accounts || [];
-      setFormState({ ...fresh });
+      originalCheckout.current = Number(fresh.paystack_checkout_enabled) === 1;
+      setFormState({ ...fresh, paystack_checkout_enabled: originalCheckout.current });
       if (fresh.logo_path) setLogoPreview(fresh.logo_path);
     }).catch(() => { });
     return () => { active = false; };
@@ -97,7 +102,13 @@ const CompanySettings = () => {
       } else {
         payload.expected_additional_bank_accounts = originalBanks.current;
       }
+      const submittedCheckout = Boolean(form.paystack_checkout_enabled);
+      if (submittedCheckout === originalCheckout.current) delete payload.paystack_checkout_enabled;
+      else payload.expected_paystack_checkout_enabled = originalCheckout.current;
       const result = await updateSettings(payload);
+      const savedCheckout = Number(result.data.paystack_checkout_enabled) === 1;
+      originalCheckout.current = savedCheckout;
+      setFormState(current => current.paystack_checkout_enabled === submittedCheckout ? {...current, paystack_checkout_enabled: savedCheckout} : current);
       const savedBanks = result.data.additional_bank_accounts || [];
       originalBanks.current = savedBanks;
       setFormState(current => JSON.stringify(current.additional_bank_accounts || []) === JSON.stringify(submittedBanks)
@@ -237,6 +248,10 @@ const CompanySettings = () => {
                         onChange={(e) => setField('email', e.target.value)} />
                     </Field>
                   </div>
+                  <div className="set-grid-2">
+                    <Field label="National Tax ID" hint="Optional"><input className={`set-input theme-${theme}`} maxLength={100} value={form.national_tax_id || ''} onChange={e => setField('national_tax_id', e.target.value)} /></Field>
+                    <Field label="CAC ID" hint="Optional"><input className={`set-input theme-${theme}`} maxLength={100} value={form.cac_id || ''} onChange={e => setField('cac_id', e.target.value)} /></Field>
+                  </div>
                   <Field label="VAT / TIN Number" hint="Optional">
                     <input className={`set-input theme-${theme}`}
                       placeholder="e.g. 12345678-0001" value={form.vat_number || ''}
@@ -278,6 +293,12 @@ const CompanySettings = () => {
                     </Field>
                   </div>
                   <AdditionalBankAccounts accounts={form.additional_bank_accounts || []} onChange={(accounts) => setField('additional_bank_accounts', accounts)} theme={theme} />
+                </Section>
+                <Section icon="fa-shield-halved" title="Payment Checkout" theme={theme} className="set-payment-checkout">
+                  <label className="set-checkout-option">
+                    <input type="checkbox" className="brand-checkbox-input" checked={Boolean(form.paystack_checkout_enabled)} disabled={!can('company_settings.update') || saving} onChange={e => setField('paystack_checkout_enabled', e.target.checked)} />
+                    <span><strong>Enable Paystack Checkout</strong><small>When disabled, new payment requests use manual bank payments only. Existing Paystack links and payment verification remain available.</small></span>
+                  </label>
                 </Section>
               </motion.div>
             )}

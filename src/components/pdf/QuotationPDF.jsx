@@ -1,3 +1,5 @@
+import { wrapPdfCode, wrapPdfDescription } from '../../utils/pdfTextLayout';
+import { visibleTaxIdentifiers } from '../../utils/documentTaxIdentifiers';
 // components/pdf/QuotationPDF.jsx
 import React from 'react';
 import {
@@ -36,9 +38,12 @@ const BORDER_GRAY = '#d8dbe0';
 
 // ── Main Component ───────────────────────────────────────────────────
 const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
-  const bank = doc.bank_details;
   if (!doc) return null;
+  const bank = doc.bank_details;
   const items = doc.items || [];
+  const showDiscount = items.some(item => Number(item.discount_amount) > 0);
+  const showDocumentDiscount = Number(doc.discount_amount) > 0;
+  const descCol = showDiscount ? S.colDesc : { width: '49%', flexShrink: 0 };
 
   const company = {
     name: settings?.company_name || 'OTELEX LTD',
@@ -51,7 +56,7 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
     logo: settings?.logo_path || null,
   };
 
-  const contactLine = `${company.address}, ${company.city}, ${company.state}. ${company.phone} | ${company.email} | ${company.website}`;
+  const contactLine = `${company.address}, ${company.city}, ${company.state}. ${company.phone} | ${company.email}`;
 
   // Determine Logic based on Document Type
   const isProforma = docType === 'proforma';
@@ -107,9 +112,10 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
 
         {/* ── SCROLLABLE CONTENT ── */}
         <View style={S.contentWrapper}>
+          {visibleTaxIdentifiers(doc).length > 0 && <View wrap={false} style={S.companyTaxRow}>{visibleTaxIdentifiers(doc).map(([label,value]) => <Text key={label} style={S.companyTaxText}>{label}: {value}</Text>)}</View>}
 
           {/* Client Info Section (Two Columns for Quotation) */}
-          <View style={S.billedSection}>
+          <View wrap={false} style={S.billedSection}>
             {/* Left Column: Billed To */}
             <View style={S.colWrapper}>
               <Text style={S.sectionTitle}>Billed to</Text>
@@ -131,13 +137,13 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
 
           {/* Table */}
           <View>
-            <View style={S.tableHeader}>
+            <View minPresenceAhead={24} style={S.tableHeader}>
               <Text style={[S.thText, S.colCode]}>Code</Text>
-              <Text style={[S.thText, S.colDesc, { textAlign: 'left' }]}>Description</Text>
+              <Text style={[S.thText, descCol, { textAlign: 'left' }]}>Description</Text>
               <Text style={[S.thText, S.colQty, { textAlign: 'center' }]}>Qty</Text>
               <Text style={[S.thText, S.colUnit, { textAlign: 'right' }]}>Unit Price</Text>
-              <Text style={[S.thText, S.colPct, { textAlign: 'center' }]}>Disc (%)</Text>
-              <Text style={[S.thText, S.colDisc, { textAlign: 'right' }]}>Disc (Amt)</Text>
+              {showDiscount && <Text style={[S.thText, S.colPct, { textAlign: 'center' }]}>Disc (%)</Text>}
+              {showDiscount && <Text style={[S.thText, S.colDisc, { textAlign: 'right' }]}>Disc (Amt)</Text>}
               <Text style={[S.thText, S.colTotal, { textAlign: 'right' }]}>Total {doc.currency}</Text>
             </View>
 
@@ -146,34 +152,35 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
                 ? ((item.discount_value / (item.quantity * item.unit_price)) * 100).toFixed(1)
                 : '0.0';
               return (
-                <View key={i} style={i % 2 === 0 ? S.tableRow : S.tableRowAlt}>
-                  <Text style={[S.tdTextLeft, S.colCode]}>{item.product_sku || '—'}</Text>
-                  <Text style={[S.tdTextLeft, S.colDesc]}>{item.description}</Text>
+                <View wrap={false} key={i} style={i % 2 === 0 ? S.tableRow : S.tableRowAlt}>
+                  <Text style={[S.tdTextLeft, S.colCode]}>{wrapPdfCode(item.product_sku)}</Text>
+                  <Text style={[S.tdTextLeft, descCol]}>{wrapPdfDescription(item.description)}</Text>
                   <Text style={[S.tdText, S.colQty]}>{item.quantity}</Text>
                   <Text style={[S.tdTextRight, S.colUnit]}>{formatWithDecimals(item.unit_price)}</Text>
-                  <Text style={[S.tdText, S.colPct]}>{discPct}</Text>
-                  <Text style={[S.tdTextRight, S.colDisc]}>{item.discount_amount > 0 ? formatWithDecimals(item.discount_amount) : '0.00'}</Text>
+                  {showDiscount && <Text style={[S.tdText, S.colPct]}>{discPct}</Text>}
+                  {showDiscount && <Text style={[S.tdTextRight, S.colDisc]}>{item.discount_amount > 0 ? formatWithDecimals(item.discount_amount) : '0.00'}</Text>}
                   <Text style={[S.tdTextRight, S.colTotal]}>{formatWithDecimals(item.line_total)}</Text>
                 </View>
               );
             })}
 
-            {/* Pad to 10 rows for Quotations */}
-            {items.length < 10 && [...Array(10 - items.length)].map((_, i) => (
-              <View key={`empty-${i}`} style={(items.length + i) % 2 === 0 ? S.tableRow : S.tableRowAlt}>
+            {/* Pad to five total rows */}
+            {items.length < 5 && [...Array(5 - items.length)].map((_, i) => (
+              <View wrap={false} key={`empty-${i}`} style={(items.length + i) % 2 === 0 ? S.tableRow : S.tableRowAlt}>
                 <Text style={[S.tdText, S.emptyRow, S.colCode]}></Text>
-                <Text style={[S.tdTextLeft, S.emptyRow, S.colDesc]}></Text>
+                <Text style={[S.tdTextLeft, S.emptyRow, descCol]}></Text>
                 <Text style={[S.tdText, S.emptyRow, S.colQty]}></Text>
                 <Text style={[S.tdTextRight, S.emptyRow, S.colUnit]}></Text>
-                <Text style={[S.tdText, S.emptyRow, S.colPct]}></Text>
-                <Text style={[S.tdTextRight, S.emptyRow, S.colDisc]}></Text>
+                {showDiscount && <Text style={[S.tdText, S.emptyRow, S.colPct]}></Text>}
+                {showDiscount && <Text style={[S.tdTextRight, S.emptyRow, S.colDisc]}></Text>}
                 <Text style={[S.tdTextRight, S.emptyRow, S.colTotal]}></Text>
               </View>
             ))}
           </View>
 
-          {/* Bottom Split */}
-          <View style={S.bottomSection}>
+          {/* Keep the closing section together unless notes require pagination. */}
+          <View wrap={String(doc.notes || '').length + String(settings?.legal_footer || '').length > 400}>
+          <View wrap={false} style={S.bottomSection}>
             <View style={S.quoteNotice}>
               <Text style={S.quoteNoticeHead}>Quotation Only</Text>
               <Text style={S.quoteNoticeText}>
@@ -195,7 +202,7 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
                 <Text style={S.totalVal}>{formatWithDecimals(doc.subtotal)}</Text>
               </View>
 
-              <View style={S.totalRow}>
+              {showDocumentDiscount && <><View style={S.totalRow}>
                 <Text style={S.totalLabel}>Discount</Text>
                 <Text style={S.totalVal}>{doc.discount_amount > 0 ? `(${formatWithDecimals(doc.discount_amount)})` : '0.00'}</Text>
               </View>
@@ -204,7 +211,7 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
               <View style={S.netTotalRow}>
                 <Text style={[S.totalLabel, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>Net Total</Text>
                 <Text style={[S.totalVal, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>{formatWithDecimals(doc.subtotal - doc.discount_amount)}</Text>
-              </View>
+              </View></>}
 
               <View style={S.totalRow}>
                 <Text style={S.totalLabel}>VAT (7.5%)</Text>
@@ -228,7 +235,7 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
           </View>
 
           {/* Signatures */}
-          <View style={S.sigSection}>
+          <View wrap={false} style={S.sigSection}>
             <View style={S.sigBox}>
               <Text style={S.sigLine}>{doc.created_by?.name || ''}</Text>
               <Text style={S.sigText}>Created By</Text>
@@ -243,11 +250,13 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
             </View>
           </View>
 
+          </View>
         </View>
 
         {/* ── FIXED FOOTER (Repeats) ── */}
         <View fixed style={S.footerFixed}>
           <Text style={S.footerText}>{contactLine}</Text>
+          {company.website && <Text style={S.footerText}>{company.website}</Text>}
           <Text style={S.pageNum} render={({ pageNumber, totalPages }) => (
             `Page ${pageNumber} of ${totalPages}`
           )} />
@@ -268,7 +277,7 @@ const S = StyleSheet.create({
     color: TEXT_MAIN,
     paddingHorizontal: 30,
     paddingTop: 150,
-    paddingBottom: 80,
+    paddingBottom: 144,
     backgroundColor: WHITE,
   },
   // ── REPEATING HEADER (Fixed) ──
@@ -373,6 +382,8 @@ const S = StyleSheet.create({
   },
 
   // ── MAIN CONTENT WRAPPER ──
+  companyTaxRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 9, borderBottomWidth: 0.3, borderBottomColor: BORDER_GRAY, paddingBottom: 5 },
+  companyTaxText: { fontSize: 7.5, color: TEXT_MAIN, maxWidth: '100%' },
   contentWrapper: {},
 
   // ── Client Info ──
@@ -418,7 +429,7 @@ const S = StyleSheet.create({
     backgroundColor: BLUE_MED,
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     alignItems: 'flex-start',
   },
   thText: {
@@ -433,7 +444,7 @@ const S = StyleSheet.create({
     flexDirection: 'row',
     borderBottomWidth: 0.3,
     borderBottomColor: BORDER_GRAY,
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     position: 'relative',
   },
   tableRowAlt: {
@@ -441,7 +452,7 @@ const S = StyleSheet.create({
     borderBottomWidth: 0.3,
     borderBottomColor: BORDER_GRAY,
     backgroundColor: BG_ALT,
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     position: 'relative',
   },
   tdText: { fontSize: 7.5, color: TEXT_MAIN, textAlign: 'center', padding: 5, lineHeight: 1.7 },
@@ -449,15 +460,15 @@ const S = StyleSheet.create({
   tdTextLeft: { fontSize: 7.5, color: TEXT_MAIN, textAlign: 'left', padding: 5, lineHeight: 1.7 },
 
   // Columns (Quotation specific widths)
-  colCode: { width: '10%' },
-  colDesc: { width: '32%' },
-  colQty: { width: '8%' },
-  colUnit: { width: '13%' },
-  colPct: { width: '10%' },
-  colDisc: { width: '13%' },
-  colTotal: { width: '14%' },
+  colCode: { width: '16%', flexShrink: 0 },
+  colDesc: { width: '26%', flexShrink: 0 },
+  colQty: { width: '8%', flexShrink: 0 },
+  colUnit: { width: '13%', flexShrink: 0 },
+  colPct: { width: '10%', flexShrink: 0 },
+  colDisc: { width: '13%', flexShrink: 0 },
+  colTotal: { width: '14%', flexShrink: 0 },
 
-  emptyRow: { paddingVertical: 8.5 },
+  emptyRow: { paddingVertical: 8.5, minHeight: 19 },
 
   // ── Bottom Details (Quotation Notice & Totals) ──
   bottomSection: {
@@ -543,8 +554,8 @@ const S = StyleSheet.create({
   sigSection: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 40,
-    marginBottom: 20,
+    marginTop: 18,
+    marginBottom: 8,
     flexWrap: 'wrap',
     alignItems: 'flex-end'
   },
@@ -572,12 +583,12 @@ const S = StyleSheet.create({
   // ── REPEATING FOOTER (Fixed) ──
   footerFixed: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 72, // 1 inch from the A4 bottom edge for print-safe placement
     left: 30,
     right: 30,
     borderTopWidth: 1,
     borderTopColor: '#a7b7c7',
-    paddingTop: 10,
+    paddingTop: 7,
     alignItems: 'center',
   },
   footerText: { fontSize: 7, textAlign: 'center', color: TEXT_GRAY, lineHeight: 1.6, fontFamily: 'Montserrat Regular' },

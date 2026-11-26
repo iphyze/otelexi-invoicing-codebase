@@ -37,6 +37,7 @@
 
 /* ── Section card ─────────────────────────────────────── */
 .set-section { border-radius: 14px; overflow: hidden; }
+.set-section.set-payment-checkout { margin-top: 20px; }
 .theme-dark .set-section  { background: #1a2540; border: 1px solid rgba(255,255,255,0.06); }
 .theme-light .set-section { background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 1px 8px rgba(0,0,0,0.03); }
 
@@ -187,3 +188,9 @@
 .theme-dark .set-bank-list-heading p,.theme-dark .set-bank-empty {color:#a7b6cb;}
 .theme-dark .set-bank-add {background:#22395f; color:#a8c4ff; border-color:#476ba7;}
 .theme-dark .set-bank-remove {background:#45272f; color:#ffc1c1; border-color:#74404a;}
+
+.set-checkout-option { display:flex; gap:12px; align-items:flex-start; padding:14px; border:1px solid #dce5f3; background:#f5f8fc; border-radius:12px; cursor:pointer; }
+.set-checkout-option strong,.set-checkout-option small { display:block; }
+.set-checkout-option small { margin-top:5px; color:#64748b; line-height:1.5; }
+.theme-dark .set-checkout-option { background:#1a2740; border-color:#34445d; }
+.theme-dark .set-checkout-option small { color:#a7b6cb; }

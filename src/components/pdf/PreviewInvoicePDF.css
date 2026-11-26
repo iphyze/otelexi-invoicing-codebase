@@ -605,3 +605,9 @@
 }
 
 .pdf-quotation-bank { margin-top:12px; padding-top:10px; border-top:1px solid #dce4f0; overflow-wrap:anywhere; }
+
+.pdf-company-tax{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12px;margin:0 0 14px;padding:8px 0;border-bottom:1px solid #d8dbe0;overflow-wrap:anywhere}.theme-dark .pdf-company-tax{border-color:#34445d}
+
+/* Keep long identifiers and descriptions inside their own cells. */
+.pdf-flex-table { flex-wrap: nowrap; }
+.pdf-flex-table .pdf-tab-data { min-width: 0; overflow-wrap: anywhere; word-break: normal; }

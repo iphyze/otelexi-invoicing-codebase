@@ -1,3 +1,5 @@
+import { wrapPdfDescription } from '../../utils/pdfTextLayout';
+import { visibleTaxIdentifiers } from '../../utils/documentTaxIdentifiers';
 // components/pdf/InvoicePDF.jsx
 import React from 'react';
 import { Document, Page, View, Text, Image, StyleSheet, Font } from '@react-pdf/renderer';
@@ -51,9 +53,9 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
     logo: settings?.logo_path || null,
   };
 
-  const contactLine = `${company.address}, ${company.city}, ${company.state}. ${company.phone} | ${company.email} | ${company.website}`;
+  const contactLine = `${company.address}, ${company.city}, ${company.state}. ${company.phone} | ${company.email}`;
 
-  const currentStatus = PDF_STATUS_META[inv.status] || PDF_STATUS_META.draft;
+  const currentStatus = inv.status === 'sent' ? { ...PDF_STATUS_META.sent, label: 'Pending' } : PDF_STATUS_META[inv.status] || PDF_STATUS_META.draft;
   const statusStyle = S[currentStatus.style];
 
   return (
@@ -90,9 +92,10 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
 
         {/* ── SCROLLABLE CONTENT ── */}
         <View style={S.contentWrapper}>
+          {visibleTaxIdentifiers(inv).length > 0 && <View wrap={false} style={S.companyTaxRow}>{visibleTaxIdentifiers(inv).map(([label,value]) => <Text key={label} style={S.companyTaxText}>{label}: {value}</Text>)}</View>}
 
           {/* Billed To */}
-          <View style={S.billedSection}>
+          <View wrap={false} style={S.billedSection}>
             {/* Col 1 */}
             <View style={S.colWrapper}>
               <Text style={S.sectionTitle}>Billed to</Text>
@@ -125,7 +128,7 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
 
           {/* Table */}
           <View>
-            <View style={S.tableHeader}>
+            <View minPresenceAhead={24} style={S.tableHeader}>
               <Text style={[S.thText, S.colSN]}>S/N</Text>
               <Text style={[S.thText, S.colDesc, { textAlign: 'left' }]}>Description</Text>
               <Text style={[S.thText, S.colUnit, { textAlign: 'right' }]}>Unit Price</Text>
@@ -140,9 +143,9 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
                 ? ((item.discount_value / (item.quantity * item.unit_price)) * 100).toFixed(1)
                 : '0.0';
               return (
-                <View key={i} style={i % 2 === 0 ? S.tableRow : S.tableRowAlt}>
+                <View wrap={false} key={i} style={i % 2 === 0 ? S.tableRow : S.tableRowAlt}>
                   <Text style={[S.tdText, S.colSN]}>{i + 1}</Text>
-                  <Text style={[S.tdTextLeft, S.colDesc]}>{item.description}</Text>
+                  <Text style={[S.tdTextLeft, S.colDesc]}>{wrapPdfDescription(item.description)}</Text>
                   <Text style={[S.tdTextRight, S.colUnit]}>{formatWithDecimals(item.unit_price)}</Text>
                   <Text style={[S.tdText, S.colQty]}>{item.quantity}</Text>
                   <Text style={[S.tdText, S.colPct]}>{discPct}</Text>
@@ -152,11 +155,12 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
               );
             })}
 
-            {/* Empty Rows logic to match CSS preview if < 30 items */}
-            {items.length < 8 && [...Array(8 - items.length)].map((_, i) => (
-              <View key={`empty-${i}`} style={(items.length + i) % 2 === 0 ? S.tableRow : S.tableRowAlt}>
+            {/* Pad to five total rows */}
+            {items.length < 5 && [...Array(5 - items.length)].map((_, i) => (
+              <View wrap={false} key={`empty-${i}`} style={(items.length + i) % 2 === 0 ? S.tableRow : S.tableRowAlt}>
                 <Text style={[S.tdText, S.emptyRow, S.colSN]}></Text>
                 <Text style={[S.tdTextLeft, S.emptyRow, S.colDesc]}></Text>
+                <Text style={[S.tdTextRight, S.emptyRow, S.colUnit]}></Text>
                 <Text style={[S.tdText, S.emptyRow, S.colQty]}></Text>
                 <Text style={[S.tdText, S.emptyRow, S.colPct]}></Text>
                 <Text style={[S.tdTextRight, S.emptyRow, S.colDisc]}></Text>
@@ -165,8 +169,9 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
             ))}
           </View>
 
-          {/* Bottom Split */}
-          <View style={S.bottomSection}>
+          {/* Keep the closing section together unless notes require pagination. */}
+          <View wrap={String(inv.notes || '').length + String(settings?.legal_footer || '').length > 400}>
+          <View wrap={false} style={S.bottomSection}>
             <View style={S.bankBox}>
               {bank && <>
               <Text style={S.bankHead}>Bank Details</Text>
@@ -225,7 +230,7 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
           </View>
 
           {/* Signatures */}
-          <View style={S.sigSection}>
+          <View wrap={false} style={S.sigSection}>
             <View style={S.sigBox}>
               <Text style={S.sigLine}>{inv.created_by?.name || ''}</Text>
               <Text style={S.sigText}>Created By</Text>
@@ -240,11 +245,13 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
             </View>
           </View>
 
+          </View>
         </View>
 
         {/* ── FIXED FOOTER (Repeats) ── */}
         <View fixed style={S.footerFixed}>
           <Text style={S.footerText}>{contactLine}</Text>
+          {company.website && <Text style={S.footerText}>{company.website}</Text>}
           <Text style={S.pageNum} render={({ pageNumber, totalPages }) => (
             `Page ${pageNumber} of ${totalPages}`
           )} />
@@ -266,7 +273,7 @@ const S = StyleSheet.create({
     paddingHorizontal: 30,
     // FIXED: Added padding to Page to ensure content never overlaps fixed elements on ANY page
     paddingTop: 150,  // Ensures content starts below the header (approx height of header + gap)
-    paddingBottom: 80, // Ensures content ends above the footer (approx height of footer + gap)
+    paddingBottom: 144, // Ensures content ends above the footer (approx height of footer + gap)
     backgroundColor: WHITE,
   },
   // ── REPEATING HEADER (Fixed) ──
@@ -371,6 +378,8 @@ const S = StyleSheet.create({
   },
 
   // ── MAIN CONTENT WRAPPER ──
+  companyTaxRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 9, borderBottomWidth: 0.3, borderBottomColor: BORDER_GRAY, paddingBottom: 5 },
+  companyTaxText: { fontSize: 7.5, color: TEXT_MAIN, maxWidth: '100%' },
   contentWrapper: {
     // FIXED: Removed marginTop and marginBottom here. 
     // The Page's paddingTop/paddingBottom now handles this globally.
@@ -421,7 +430,7 @@ const S = StyleSheet.create({
     backgroundColor: BLUE_MED,
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     alignItems: 'flex-start',
   },
   thText: {
@@ -436,7 +445,7 @@ const S = StyleSheet.create({
     flexDirection: 'row',
     borderBottomWidth: 0.3,
     borderBottomColor: BORDER_GRAY,
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     position: 'relative',
   },
   tableRowAlt: {
@@ -444,7 +453,7 @@ const S = StyleSheet.create({
     borderBottomWidth: 0.3,
     borderBottomColor: BORDER_GRAY,
     backgroundColor: BG_ALT,
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     position: 'relative',
   },
   tdText: { fontSize: 7.5, color: TEXT_MAIN, textAlign: 'center', padding: 5, lineHeight: 1.7 },
@@ -452,15 +461,15 @@ const S = StyleSheet.create({
   tdTextLeft: { fontSize: 7.5, color: TEXT_MAIN, textAlign: 'left', padding: 5, lineHeight: 1.7 },
 
   // Columns
-  colSN: { width: '8%' },
-  colDesc: { width: '27%' },
-  colUnit: { width: '15%' },
-  colQty: { width: '10%' },
-  colPct: { width: '10%' },
-  colDisc: { width: '15%' },
-  colTotal: { width: '15%' },
+  colSN: { width: '8%', flexShrink: 0 },
+  colDesc: { width: '27%', flexShrink: 0 },
+  colUnit: { width: '15%', flexShrink: 0 },
+  colQty: { width: '10%', flexShrink: 0 },
+  colPct: { width: '10%', flexShrink: 0 },
+  colDisc: { width: '15%', flexShrink: 0 },
+  colTotal: { width: '15%', flexShrink: 0 },
 
-  emptyRow: { paddingVertical: 8.5 },
+  emptyRow: { paddingVertical: 8.5, minHeight: 19 },
 
   // ── Bottom Details (Bank & Totals) ──
   bottomSection: {
@@ -537,8 +546,8 @@ const S = StyleSheet.create({
   sigSection: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 40,
-    marginBottom: 20,
+    marginTop: 18,
+    marginBottom: 8,
     flexWrap: 'wrap',
     alignItems: 'flex-end'
   },
@@ -566,12 +575,12 @@ const S = StyleSheet.create({
   // ── REPEATING FOOTER (Fixed) ──
   footerFixed: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 72, // 1 inch from the A4 bottom edge for print-safe placement
     left: 30,
     right: 30,
     borderTopWidth: 1,
     borderTopColor: '#a7b7c7',
-    paddingTop: 10,
+    paddingTop: 7,
     alignItems: 'center',
   },
   footerText: { fontSize: 7, textAlign: 'center', color: TEXT_GRAY, lineHeight: 1.6, fontFamily: 'Montserrat Regular' },

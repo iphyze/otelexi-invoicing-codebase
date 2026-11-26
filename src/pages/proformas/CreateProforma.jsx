@@ -1,3 +1,4 @@
+import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
 import PermissionGate from '../../components/PermissionGate';
 // pages/proformas/CreateProforma.jsx
@@ -96,6 +97,7 @@ const CreateProforma = () => {
         discount_value: Number(form.discount_value) || 0,
         notes:          form.notes || null,
         bank_account_id: form.bank_account_id,
+        tax_visibility: form.tax_visibility,
         items: items.map((item, idx) => ({
           product_id:     item.product_id || null,
           description:    item.description,
@@ -220,6 +222,7 @@ const CreateProforma = () => {
               </div>
 
               <DocumentBankSelector value={form.bank_account_id} onChange={(v) => setField('bank_account_id', v)} defaultVisible />
+              <DocumentTaxSelector value={form.tax_visibility} saved={form.saved_tax_identifiers} onChange={v => setField('tax_visibility', v)} />
             </div>
 
             {/* Line Items */}

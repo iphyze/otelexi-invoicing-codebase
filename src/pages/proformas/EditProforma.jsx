@@ -1,3 +1,4 @@
+import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
 import PermissionGate from '../../components/PermissionGate';
 // pages/proformas/EditProforma.jsx
@@ -94,6 +95,8 @@ const EditProforma = () => {
         discount_value: p.discount_value,
         notes:          p.notes || '',
         saved_bank_details: p.bank_details,
+        saved_tax_identifiers: p.tax_identifiers,
+        tax_visibility: undefined,
         bank_account_id: undefined,
       });
       setItems(p.items.length > 0 ? p.items.map(apiItemToLocal) : [{ ...EMPTY_ITEM }]);
@@ -134,6 +137,7 @@ const EditProforma = () => {
         discount_value: Number(form.discount_value) || 0,
         notes:          form.notes || null,
         bank_account_id: form.bank_account_id,
+        tax_visibility: form.tax_visibility,
         items: items.map((item, idx) => ({
           product_id:     item.product_id || null,
           description:    item.description,
@@ -266,6 +270,7 @@ const EditProforma = () => {
               </div>
 
               <DocumentBankSelector value={form.bank_account_id} onChange={(v) => setField('bank_account_id', v)} editing savedBank={form.saved_bank_details} />
+              <DocumentTaxSelector value={form.tax_visibility} saved={form.saved_tax_identifiers} onChange={v => setField('tax_visibility', v)} />
             </div>
 
             <div className={`qf-card theme-${theme}`}>

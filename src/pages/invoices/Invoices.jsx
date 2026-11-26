@@ -19,7 +19,7 @@ import './Invoices.css';
 
 const STATUS_META = {
   draft:     { label: 'Draft',     cls: 'inv-draft',     icon: 'fa-pen' },
-  sent:      { label: 'Sent',      cls: 'inv-sent',      icon: 'fa-paper-plane' },
+  sent:      { label: 'Pending',      cls: 'inv-sent',      icon: 'fa-paper-plane' },
   partial:   { label: 'Partial',   cls: 'inv-partial',   icon: 'fa-circle-half-stroke' },
   paid:      { label: 'Paid',      cls: 'inv-paid',      icon: 'fa-circle-check' },
   overdue:   { label: 'Overdue',   cls: 'inv-overdue',   icon: 'fa-triangle-exclamation' },
@@ -40,7 +40,7 @@ const StatusBadge = ({ status }) => {
 const statCards = [
   { key: 'total',     label: 'Total',     icon: 'fa-file-invoice',            g: ['#1a56db','#1e3a8a'], glow: 'rgba(26,86,219,0.25)' },
   { key: 'draft',     label: 'Drafts',    icon: 'fa-pen',                     g: ['#64748b','#475569'], glow: 'rgba(100,116,139,0.25)' },
-  { key: 'sent',      label: 'Sent',      icon: 'fa-paper-plane',             g: ['#3b82f6','#2563eb'], glow: 'rgba(59,130,246,0.25)' },
+  { key: 'sent',      label: 'Pending',      icon: 'fa-paper-plane',             g: ['#3b82f6','#2563eb'], glow: 'rgba(59,130,246,0.25)' },
   { key: 'partial',   label: 'Partial',   icon: 'fa-circle-half-stroke',      g: ['#f59e0b','#d97706'], glow: 'rgba(245,158,11,0.25)' },
   { key: 'paid',      label: 'Paid',      icon: 'fa-circle-check',            g: ['#10b981','#059669'], glow: 'rgba(16,185,129,0.25)' },
   { key: 'overdue',   label: 'Overdue',   icon: 'fa-triangle-exclamation',    g: ['#ef4444','#dc2626'], glow: 'rgba(239,68,68,0.25)' },
@@ -49,7 +49,7 @@ const statCards = [
 const STATUS_OPTS = [
   { value: '',          label: 'All Statuses' },
   { value: 'draft',     label: 'Draft',     icon: 'fa-pen' },
-  { value: 'sent',      label: 'Sent',      icon: 'fa-paper-plane' },
+  { value: 'sent',      label: 'Pending',      icon: 'fa-paper-plane' },
   { value: 'partial',   label: 'Partial',   icon: 'fa-circle-half-stroke' },
   { value: 'paid',      label: 'Paid',      icon: 'fa-circle-check' },
   { value: 'overdue',   label: 'Overdue',   icon: 'fa-triangle-exclamation' },
@@ -147,7 +147,7 @@ const Invoices = () => {
           break;
         case 'finalize':
           await finalizeInvoice(confirm.id);
-          showToast('Invoice finalized. Stock deducted and status set to Sent.', 'success');
+          showToast('Invoice finalized. Stock deducted and status set to Pending.', 'success');
           break;
         case 'document-maintenance': {
           const response = await automationService.runDocumentMaintenance();

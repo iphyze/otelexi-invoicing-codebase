@@ -1,3 +1,4 @@
+import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
 import PermissionGate from '../../components/PermissionGate';
 // pages/quotations/EditQuotation.jsx
@@ -95,6 +96,8 @@ const EditQuotation = () => {
         discount_value: q.discount_value,
         notes:          q.notes || '',
         saved_bank_details: q.bank_details,
+        saved_tax_identifiers: q.tax_identifiers,
+        tax_visibility: undefined,
         bank_account_id: undefined,
       });
       setItems(q.items.length > 0 ? q.items.map(apiItemToLocal) : [{ ...EMPTY_ITEM }]);
@@ -141,6 +144,7 @@ const EditQuotation = () => {
         discount_value: Number(form.discount_value) || 0,
         notes:          form.notes || null,
         bank_account_id: form.bank_account_id,
+        tax_visibility: form.tax_visibility,
         items: items.map((item, idx) => ({
           product_id:     item.product_id || null,
           description:    item.description,
@@ -318,6 +322,7 @@ const EditQuotation = () => {
               </div>
 
               <DocumentBankSelector value={form.bank_account_id} onChange={(v) => setField('bank_account_id', v)} editing savedBank={form.saved_bank_details} />
+              <DocumentTaxSelector value={form.tax_visibility} saved={form.saved_tax_identifiers} onChange={v => setField('tax_visibility', v)} />
             </div>
 
             {/* Line Items Card */}

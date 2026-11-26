@@ -81,6 +81,7 @@ const PreviewQuotation = () => {
                 <div className="sinv-hero-actions">
                   {/* This is the button you wanted inside the screen */}
                   <PDFDownloadButton type="quotation" doc={inv} label="Download PDF" />
+                  <PDFDownloadButton type="quotation" doc={inv} label="Print" printMode />
 
                 </div>
               

@@ -21,7 +21,7 @@ import './Proformas.css';
 // ── Status config ─────────────────────────────────────────────────
 const STATUS_META = {
   draft:     { label: 'Draft',     cls: 'pf-draft',     icon: 'fa-pen' },
-  sent:      { label: 'Sent',      cls: 'pf-sent',      icon: 'fa-paper-plane' },
+  sent:      { label: 'Pending',      cls: 'pf-sent',      icon: 'fa-paper-plane' },
   approved:  { label: 'Approved',  cls: 'pf-approved',  icon: 'fa-circle-check' },
   rejected:  { label: 'Rejected',  cls: 'pf-rejected',  icon: 'fa-circle-xmark' },
   expired:   { label: 'Expired',   cls: 'pf-expired',   icon: 'fa-clock' },
@@ -54,7 +54,7 @@ const StatusBadge = ({ status, isExpired }) => {
 const statCards = [
   { key: 'total',     label: 'Total',     icon: 'fa-file-circle-check',   g: ['#1a56db','#1e3a8a'], glow: 'rgba(26,86,219,0.25)' },
   { key: 'draft',     label: 'Drafts',    icon: 'fa-pen',                 g: ['#64748b','#475569'], glow: 'rgba(100,116,139,0.25)' },
-  { key: 'sent',      label: 'Sent',      icon: 'fa-paper-plane',         g: ['#3b82f6','#2563eb'], glow: 'rgba(59,130,246,0.25)' },
+  { key: 'sent',      label: 'Pending',      icon: 'fa-paper-plane',         g: ['#3b82f6','#2563eb'], glow: 'rgba(59,130,246,0.25)' },
   { key: 'approved',  label: 'Approved',  icon: 'fa-circle-check',        g: ['#10b981','#059669'], glow: 'rgba(16,185,129,0.25)' },
   { key: 'converted', label: 'Converted', icon: 'fa-arrows-turn-to-dots', g: ['#8b5cf6','#7c3aed'], glow: 'rgba(139,92,246,0.25)' },
   { key: 'expired',   label: 'Expired',   icon: 'fa-clock',               g: ['#f59e0b','#d97706'], glow: 'rgba(245,158,11,0.25)' },
@@ -63,7 +63,7 @@ const statCards = [
 const STATUS_OPTS = [
   { value: '',          label: 'All Statuses' },
   { value: 'draft',     label: 'Draft',     icon: 'fa-pen' },
-  { value: 'sent',      label: 'Sent',      icon: 'fa-paper-plane' },
+  { value: 'sent',      label: 'Pending',      icon: 'fa-paper-plane' },
   { value: 'approved',  label: 'Approved',  icon: 'fa-circle-check' },
   { value: 'rejected',  label: 'Rejected',  icon: 'fa-circle-xmark' },
   { value: 'expired',   label: 'Expired',   icon: 'fa-clock' },

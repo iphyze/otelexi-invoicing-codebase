@@ -167,7 +167,7 @@ const useProformaStore = create(
           'Discount':      p.discount_amount,
           'VAT':           p.tax_amount,
           'Total':         p.total_amount,
-          'Status':        p.status,
+          'Status':        p.status === 'sent' ? 'Pending' : p.status,
           'Items':         p.item_count,
           'Created By':    p.created_by_name,
         }));

@@ -123,7 +123,11 @@ export const sendDocumentWithPdf = async ({
   const settings = settingsResponse.data?.data || null;
 
   onStage('generating');
-  const pdfAttachment = await buildDocumentPdfAttachment(documentType, fullDocument, settings);
+  // The API moves draft/rejected quotes and proformas to sent only after
+  // successful delivery. The outgoing attachment should represent that issued state.
+  const attachmentDocument = ['quotation','proforma'].includes(documentType) && ['draft','rejected'].includes(fullDocument?.status)
+    ? { ...fullDocument, status: 'sent' } : fullDocument;
+  const pdfAttachment = await buildDocumentPdfAttachment(documentType, attachmentDocument, settings);
 
   const formData = new FormData();
   if (recipientEmail.trim()) {

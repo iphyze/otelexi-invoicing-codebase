@@ -1,3 +1,4 @@
+import { visibleTaxIdentifiers } from '../../utils/documentTaxIdentifiers';
 import React from 'react';
 import './PreviewInvoicePDF.css';
 import { amountInWords, formatCurrencyDecimals, formatWithDecimals, STATUS_META } from '../../utils/helper';
@@ -56,6 +57,8 @@ const PreviewQuotationPDF = ({ doc }) => {
   const approved_by_name = doc.approved_by?.name;
 
   const logo = theme === 'dark' ? LogoDark : LogoLight;
+  const showDiscount = items.some(item => Number(item.discount_amount) > 0);
+  const showDocumentDiscount = Number(discount_amount) > 0;
   const currentStatus = STATUS_META[status] || STATUS_META.draft;
 
   // ── DYNAMIC LOGIC: Determine Document Type ─────────────────────
@@ -126,6 +129,7 @@ const PreviewQuotationPDF = ({ doc }) => {
         </div>
       </div>
 
+      {visibleTaxIdentifiers(doc).length > 0 && <div className='pdf-company-tax'>{visibleTaxIdentifiers(doc).map(([label,value]) => <span key={label}><strong>{label}:</strong> {value}</span>)}</div>}
       {/* Client Info */}
       <div className='pdf-data-flexbox'>
 
@@ -189,8 +193,8 @@ const PreviewQuotationPDF = ({ doc }) => {
           <div className='pdf-tab-data pdf-tab-data-desc'>Description</div>
           <div className='pdf-tab-data pdf-tab-data-amt'>Unit Price</div>
           <div className='pdf-tab-data pdf-tab-data-val'>Qty</div>
-          <div className='pdf-tab-data pdf-tab-data-val'>Disc (%)</div>
-          <div className='pdf-tab-data pdf-tab-data-amt'>Disc (Amt)</div>
+          {showDiscount && <div className='pdf-tab-data pdf-tab-data-val'>Disc (%)</div>}
+          {showDiscount && <div className='pdf-tab-data pdf-tab-data-amt'>Disc (Amt)</div>}
           <div className='pdf-tab-data pdf-tab-data-amt'>Total {currency}</div>
         </div>
 
@@ -208,12 +212,12 @@ const PreviewQuotationPDF = ({ doc }) => {
                 {formatWithDecimals(item.unit_price, item.currency)}
               </div>
               <div className='pdf-tab-data pdf-tab-data-val'>{item.quantity}</div>
-              <div className='pdf-tab-data pdf-tab-data-val'>{discPct}</div>
-              <div className='pdf-tab-data pdf-tab-data-amt'>
+              {showDiscount && <div className='pdf-tab-data pdf-tab-data-val'>{discPct}</div>}
+              {showDiscount && <div className='pdf-tab-data pdf-tab-data-amt'>
                 {item.discount_amount > 0
                   ? formatWithDecimals(item.discount_amount, item.currency)
                   : '0.00'}
-              </div>
+              </div>}
               <div className='pdf-tab-data pdf-tab-data-amt'>
                 {formatWithDecimals(item.line_total, item.currency)}
               </div>
@@ -222,15 +226,10 @@ const PreviewQuotationPDF = ({ doc }) => {
         })}
 
         {/* Empty Rows */}
-        {items.length < 8 &&
-          [...Array(8 - items.length)].map((_, i) => (
+        {items.length < 5 &&
+          [...Array(5 - items.length)].map((_, i) => (
             <div key={i} className='pdf-flex-table pdf-flex-table-body pdf-flex-table-body-empty'>
-              <div className='pdf-tab-data pdf-tab-data-sn'></div>
-              <div className='pdf-tab-data pdf-tab-data-desc'></div>
-              <div className='pdf-tab-data pdf-tab-data-val'></div>
-              <div className='pdf-tab-data pdf-tab-data-val'></div>
-              <div className='pdf-tab-data pdf-tab-data-amt'></div>
-              <div className='pdf-tab-data pdf-tab-data-amt'></div>
+              <div className='pdf-tab-data pdf-tab-data-sn'></div><div className='pdf-tab-data pdf-tab-data-desc'></div><div className='pdf-tab-data pdf-tab-data-amt'></div><div className='pdf-tab-data pdf-tab-data-val'></div>{showDiscount && <><div className='pdf-tab-data pdf-tab-data-val'></div><div className='pdf-tab-data pdf-tab-data-amt'></div></>}<div className='pdf-tab-data pdf-tab-data-amt'></div>
             </div>
           ))}
 
@@ -261,7 +260,7 @@ const PreviewQuotationPDF = ({ doc }) => {
             <div className='pdf-total-value'>{formatWithDecimals(subtotal, currency)}</div>
           </div>
 
-          <div className='pdf-total-flexbox'>
+          {showDocumentDiscount && <><div className='pdf-total-flexbox'>
             <div className='pdf-total-title'>Discount</div>
             <div className='pdf-total-value'>{discount_amount > 0 ? `(${formatWithDecimals(discount_amount, currency)})` : '0.00'}</div>
           </div>
@@ -269,7 +268,7 @@ const PreviewQuotationPDF = ({ doc }) => {
           <div className='pdf-total-flexbox pdf-total-flexbox-nettotal'>
             <div className='pdf-total-title'>Net Total</div>
             <div className='pdf-total-value'>{formatWithDecimals(subtotal - discount_amount, currency)}</div>
-          </div>
+          </div></>}
 
           <div className='pdf-total-flexbox'>
             <div className='pdf-total-title'>VAT (7.5%)</div>

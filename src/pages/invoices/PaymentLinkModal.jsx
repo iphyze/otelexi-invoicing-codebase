@@ -5,6 +5,9 @@ import useThemeStore from '../../stores/useThemeStore';
 import SelectInput from '../../components/SelectInput';
 import MailProviderSelect from '../../components/mail/MailProviderSelect';
 import './PaymentLinkModal.css';
+import '../../components/BrandCheckbox.css';
+import settingsService from '../../services/settingsService';
+import { usePermissions } from '../../permissions/usePermissions';
 
 const PROVIDERS = [
   { value: 'manual', label: 'Manual Payment Request', icon: 'fa-building-columns' },
@@ -25,17 +28,28 @@ const formatAmount = (amount, currency = 'NGN') => {
 
 const PaymentLinkModal = ({ open, invoice, onClose, onConfirm, loading }) => {
   const { theme } = useThemeStore();
+  const { can } = usePermissions();
+  const canSend = can('payment_links.send');
+  const [checkoutEnabled, setCheckoutEnabled] = useState(false);
+  const [optionsError, setOptionsError] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    setCheckoutEnabled(false); setOptionsError(false);
+    settingsService.getPaymentCheckoutOptions().then(res => { if (live) setCheckoutEnabled(res.data?.data?.paystack_checkout_enabled === true); }).catch(() => { if (live) setOptionsError(true); });
+    return () => { live = false; };
+  }, [open]);
   const [mounted, setMounted] = useState(false);
   const [active, setActive] = useState(false);
   const timer = useRef(null);
   const amountRef = useRef(null);
-  const [form, setForm] = useState({ provider: 'manual', amount: '', expires_in_days: 7, send_email: true, mail_provider: 'system' });
+  const [form, setForm] = useState({ provider: 'manual', amount: '', expires_in_days: 7, send_email: canSend, mail_provider: 'system', email_mode: 'client', recipient_email: '' });
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
     if (open) {
       clearTimeout(timer.current);
-      setForm({ provider: 'manual', amount: '', expires_in_days: 7, send_email: true, mail_provider: 'system' });
+      setForm({ provider: 'manual', amount: '', expires_in_days: 7, send_email: canSend, mail_provider: 'system', email_mode: 'client', recipient_email: '' });
       setErrors({});
       setMounted(true);
       requestAnimationFrame(() => requestAnimationFrame(() => setActive(true)));
@@ -65,11 +79,14 @@ const PaymentLinkModal = ({ open, invoice, onClose, onConfirm, loading }) => {
 
   const balanceDue = Number(invoice?.balance_due || 0);
   const currency = invoice?.currency || 'NGN';
-  const provider = form.provider;
+  const provider = checkoutEnabled ? form.provider : 'manual';
+  const sendEmail = canSend && form.send_email;
+  const clientEmail = invoice?.client?.email || '';
+  const recipient = form.email_mode === 'custom' ? form.recipient_email.trim() : clientEmail;
 
   const setField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
-    if (errors[key]) setErrors((prev) => ({ ...prev, [key]: '' }));
+    if (errors[key] || key === 'email_mode') setErrors((prev) => ({ ...prev, [key]: '', ...(key === 'email_mode' ? { recipient_email: '' } : {}) }));
   };
 
   const handleSubmit = () => {
@@ -77,17 +94,19 @@ const PaymentLinkModal = ({ open, invoice, onClose, onConfirm, loading }) => {
     const nextErrors = {};
     if (!amount || Number.isNaN(amount) || amount <= 0) nextErrors.amount = 'Enter a valid payment amount.';
     if (amount > balanceDue) nextErrors.amount = `Amount cannot exceed ${formatAmount(balanceDue, currency)}.`;
-    if (!form.provider) nextErrors.provider = 'Select a payment provider.';
+    if (!provider) nextErrors.provider = 'Select a payment provider.';
+    if (sendEmail && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) || recipient.length > 254)) nextErrors.recipient_email = 'Enter a valid email address.';
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
       return;
     }
 
     onConfirm({
-      provider: form.provider,
+      provider,
       amount,
       expires_in_days: Number(form.expires_in_days || 7),
-      send_email: Boolean(form.send_email),
+      send_email: Boolean(sendEmail),
+      ...(sendEmail ? { email_mode: form.email_mode, recipient_email: form.email_mode === 'custom' ? recipient : undefined } : {}),
       mail_provider: form.mail_provider || 'system',
     });
   };
@@ -105,8 +124,8 @@ const PaymentLinkModal = ({ open, invoice, onClose, onConfirm, loading }) => {
         </div>
 
         <div className="plm-body">
-          <div className="plm-provider-grid">
-            {PROVIDERS.map((item) => (
+          <div className={`plm-provider-grid ${checkoutEnabled ? '' : 'manual-only'}`}>
+            {PROVIDERS.filter(item => item.value === 'manual' || checkoutEnabled).map((item) => (
               <button
                 key={item.value}
                 type="button"
@@ -119,6 +138,7 @@ const PaymentLinkModal = ({ open, invoice, onClose, onConfirm, loading }) => {
               </button>
             ))}
           </div>
+          {optionsError && <div className="plm-note warning">Checkout options could not be loaded. Manual payment is still available.</div>}
           {errors.provider && <span className="plm-error"><i className="fas fa-circle-exclamation" /> {errors.provider}</span>}
 
           <div className="plm-field">
@@ -155,19 +175,27 @@ const PaymentLinkModal = ({ open, invoice, onClose, onConfirm, loading }) => {
             />
           </div>
 
-          <label className={`plm-check theme-${theme}`}>
+          {canSend && <label className={`plm-check theme-${theme}`}>
             <input
               type="checkbox"
-              checked={form.send_email}
+              className="brand-checkbox-input"
+              checked={sendEmail}
               onChange={(event) => setField('send_email', event.target.checked)}
             />
             <span>
               <strong>Email this request to the customer now</strong>
               <small>The customer receives either Paystack checkout or manual bank-payment instructions.</small>
             </span>
-          </label>
+          </label>}
 
-          {form.send_email && (
+          {sendEmail && (
+            <>
+            <div className="plm-field">
+              <label>Email recipient</label>
+              <SelectInput options={[{value:'client',label: clientEmail ? `Client email — ${clientEmail}` : 'Client email — not configured'},{value:'custom',label:'Enter a different email address'}]} value={form.email_mode} onChange={value => setField('email_mode', value)} />
+              {form.email_mode === 'custom' && <input className="plm-email-input" type="email" aria-label="Recipient email address" maxLength={254} value={form.recipient_email} onChange={e => setField('recipient_email', e.target.value)} placeholder="name@example.com" />}
+              {errors.recipient_email && <span className="plm-error">{errors.recipient_email}</span>}
+            </div>
             <div className="plm-field">
               <MailProviderSelect
                 value={form.mail_provider || 'system'}
@@ -175,6 +203,7 @@ const PaymentLinkModal = ({ open, invoice, onClose, onConfirm, loading }) => {
                 disabled={loading}
               />
             </div>
+            </>
           )}
 
           {provider === 'paystack' && currency !== 'NGN' && (

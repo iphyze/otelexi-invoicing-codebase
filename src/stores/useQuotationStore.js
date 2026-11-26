@@ -178,7 +178,7 @@ const useQuotationStore = create(
           'Discount':      q.discount_amount,
           'VAT':           q.tax_amount,
           'Total':         q.total_amount,
-          'Status':        q.status,
+          'Status':        q.status === 'sent' ? 'Pending' : q.status,
           'Items':         q.item_count,
           'Created By':    q.created_by_name,
         }));

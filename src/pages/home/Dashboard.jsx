@@ -32,7 +32,7 @@ const METHOD_LABELS = {
 
 const STATUS_META = {
   draft: { label: 'Draft', className: 'st-draft', color: '#94a3b8' },
-  sent: { label: 'Sent', className: 'st-sent', color: '#2563eb' },
+  sent: { label: 'Pending', className: 'st-sent', color: '#2563eb' },
   partial: { label: 'Partially Paid', className: 'st-partial', color: '#f59e0b' },
   paid: { label: 'Paid', className: 'st-paid', color: '#10b981' },
   overdue: { label: 'Overdue', className: 'st-overdue', color: '#ef4444' },
@@ -647,6 +647,13 @@ const Dashboard = () => {
           </div>
         )}
 
+        {canManageStock && Number(kpis?.alerts?.low_stock_count || 0) > 0 && (
+          <section className={`db-stock-banner ${lists?.low_stock_alerts?.some(p => p.alert_type === 'out_of_stock') ? 'is-critical' : ''}`} role="status">
+            <div className="db-stock-banner-icon"><i className="fas fa-triangle-exclamation" /></div>
+            <div className="db-stock-banner-copy"><h3>Low stock alert</h3><p>{kpis.alerts.low_stock_count} active product{Number(kpis.alerts.low_stock_count) === 1 ? ' is' : 's are'} at or below the reorder level. {lists?.low_stock_alerts?.some(p => p.alert_type === 'out_of_stock') ? 'Some products are out of stock. ' : ''}Review inventory and replenish as needed.</p></div>
+            {can('products.view') && <button type="button" onClick={() => navigate('/products')}><i className="fas fa-boxes-stacked" /> View Products</button>}
+          </section>
+        )}
         <section className="db-kpi-grid">
           {kpiCards.map((card, index) => (
             <KpiCard

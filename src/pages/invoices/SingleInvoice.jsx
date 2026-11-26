@@ -95,7 +95,7 @@ const SingleInvoice = () => {
 
   const inv = invoice;
   const status     = inv?.status;
-  const statusMeta = STATUS_META[status] || STATUS_META.draft;
+  const statusMeta = status === 'sent' ? { ...STATUS_META.sent, label: 'Pending' } : STATUS_META[status] || STATUS_META.draft;
   const payableStatuses = ['sent', 'partial', 'overdue'];
 
   const doAction = async (type) => {
@@ -270,7 +270,7 @@ const SingleInvoice = () => {
     'delete-payment': { title: 'Reverse Payment',  msg: 'Permanently reverse this payment and restore the invoice balance? This cannot be undone.',                   btn: 'Yes, Reverse',    variant: 'danger' },
     'issue-receipt': { title: 'Issue Payment Receipt', msg: 'Generate an official receipt for this recorded payment? Once issued, the payment can no longer be directly reversed.', btn: 'Issue Receipt', variant: 'primary' },
     'send-reminder':  { title: 'Send Payment Reminder', msg: 'Send an overdue payment reminder email to the client now? Only one reminder attempt is allowed per invoice per day.', btn: 'Send Reminder', variant: 'warning' },
-    'send-payment-link': { title: 'Send Payment Request', msg: 'Email this payment request to the client now?', btn: 'Send Request', variant: 'primary' },
+    'send-payment-link': { title: 'Send Payment Request', msg: `Email this payment request to ${inv?.payment_links?.find(link => String(link.id) === String(confirm.id))?.recipient_email || inv?.client?.email || 'the client'} now?`, btn: 'Send Request', variant: 'primary' },
     'verify-payment-link': { title: 'Verify Paystack Payment', msg: 'Check Paystack for the latest payment status. If successful, the invoice payment and receipt will be recorded automatically.', btn: 'Verify Now', variant: 'primary' },
     'cancel-payment-link': { title: 'Cancel Payment Request', msg: 'Cancel this unpaid payment request? The client should no longer use the payment link afterwards.', btn: 'Cancel Request', variant: 'danger' },
   };
@@ -337,6 +337,7 @@ const SingleInvoice = () => {
                 {/* <PDFDownloadButton type="invoice" doc={inv} label="Download PDF"/> */}
 
                 <PermissionGate permission="invoices.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/invoices/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>
+                <PDFDownloadButton type="invoice" doc={inv} label="Print" printMode />
 
                 {canDeleteInvoice && <PermissionGate permission="invoices.delete"><button className="sinv-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete and roll back invoice"><i className="fas fa-trash" /></button></PermissionGate>}
                 {inv.status === 'draft' && (

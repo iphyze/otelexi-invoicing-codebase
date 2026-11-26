@@ -89,25 +89,35 @@ export const fmt = (n, cur = 'NGN') => {
 
 export const STATUS_META = {
   draft:     { label: 'Draft',     cls: 'pdf-st-draft',     icon: 'fa-pen' },
-  sent:      { label: 'Sent',      cls: 'pdf-st-sent',      icon: 'fa-paper-plane' },
+  sent:      { label: 'Pending',      cls: 'pdf-st-sent',      icon: 'fa-paper-plane' },
   partial:   { label: 'Partial',   cls: 'pdf-st-partial',   icon: 'fa-circle-half-stroke' },
   paid:      { label: 'Paid',      cls: 'pdf-st-paid',      icon: 'fa-circle-check' },
   overdue:   { label: 'Overdue',   cls: 'pdf-st-overdue',   icon: 'fa-triangle-exclamation' },
   credited:  { label: 'Credited',  cls: 'pdf-st-partial',   icon: 'fa-file-circle-minus' },
   reversed:  { label: 'Reversed',  cls: 'pdf-st-cancelled', icon: 'fa-rotate-left' },
   cancelled: { label: 'Cancelled', cls: 'pdf-st-cancelled', icon: 'fa-ban' },
+  accepted: { label: 'Accepted', cls: 'pdf-st-paid', icon: 'fa-circle-check' },
+  approved: { label: 'Approved', cls: 'pdf-st-paid', icon: 'fa-circle-check' },
+  rejected: { label: 'Rejected', cls: 'pdf-st-cancelled', icon: 'fa-circle-xmark' },
+  expired: { label: 'Expired', cls: 'pdf-st-overdue', icon: 'fa-clock' },
+  converted: { label: 'Converted', cls: 'pdf-st-sent', icon: 'fa-arrows-turn-to-dots' },
 };
 
 
 export const PDF_STATUS_META = {
   draft:     { label: 'Draft',     style: 'draftSt', color: '#4b5563'},
-  sent:      { label: 'Sent',      style: 'sentSt', color: '#1e40af'},
+  sent:      { label: 'Pending',      style: 'sentSt', color: '#1e40af'},
   partial:   { label: 'Partial',   style: 'partialSt', color: '#92400e'},
   paid:      { label: 'Paid',      style: 'paidSt', color: '#047857'},
   overdue:   { label: 'Overdue',   style: 'overdueSt', color: '#b91c1c'},
   credited:  { label: 'Credited',  style: 'partialSt', color: '#d97706'},
   reversed:  { label: 'Reversed',  style: 'cancelledSt', color: '#374151'},
   cancelled: { label: 'Cancelled', style: 'cancelledSt', color: '#374151'},
+  accepted: { label: 'Accepted', style: 'paidSt', color: '#047857' },
+  approved: { label: 'Approved', style: 'paidSt', color: '#047857' },
+  rejected: { label: 'Rejected', style: 'cancelledSt', color: '#374151' },
+  expired: { label: 'Expired', style: 'overdueSt', color: '#b91c1c' },
+  converted: { label: 'Converted', style: 'sentSt', color: '#1e40af' },
 };
 
 // Helper function to get ordinal suffix for a number

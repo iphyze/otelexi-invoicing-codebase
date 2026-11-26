@@ -109,7 +109,7 @@ const PaymentLinks = () => {
   for (let i = Math.max(1, currentPage - 2); i <= Math.min(totalPages, currentPage + 2); i += 1) pages.push(i);
 
   const confirmContent = {
-    send: { title: 'Send Payment Request', message: 'Email this payment request to the customer again?', text: 'Send Email', variant: 'primary' },
+    send: { title: 'Send Payment Request', message: `Email this payment request to ${confirm.link?.recipient_email || confirm.link?.client_email || 'the customer'} again?`, text: 'Send Email', variant: 'primary' },
     cancel: { title: 'Cancel Payment Request', message: 'Cancel this unpaid payment request? The customer should no longer use the link afterwards.', text: 'Cancel Request', variant: 'danger' },
     verify: { title: 'Verify Paystack Payment', message: 'Check Paystack for the latest payment status. If paid, the invoice payment and receipt will be recorded.', text: 'Verify Now', variant: 'primary' },
   }[confirm.type];

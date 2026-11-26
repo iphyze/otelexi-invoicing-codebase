@@ -214,6 +214,7 @@ const SingleQuotation = () => {
                   {/* <PDFDownloadButton type="quotation" doc={q} label="Download PDF"/> */}
                 
                 <PermissionGate permission="quotations.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/quotations/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>
+                <PDFDownloadButton type="quotation" doc={q} label="Print" printMode />
 
                   {q.status === 'draft' && isMine && (
                     <>

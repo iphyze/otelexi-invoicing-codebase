@@ -33,7 +33,7 @@ const PreviewInvoice = () => {
 
   const inv = invoice;
   const status = inv?.status;
-  const statusMeta = STATUS_META[status] || STATUS_META.draft;
+  const statusMeta = status === 'sent' ? { ...STATUS_META.sent, label: 'Pending' } : STATUS_META[status] || STATUS_META.draft;
 
   return (
     <div className={`main-container theme-${theme}`}>
@@ -81,6 +81,7 @@ const PreviewInvoice = () => {
                 <div className="sinv-hero-actions">
                   {/* This is the button you wanted inside the screen */}
                   <PDFDownloadButton type="invoice" doc={inv} label="Download PDF" />
+                  <PDFDownloadButton type="invoice" doc={inv} label="Print" printMode />
 
                 </div>
               

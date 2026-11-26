@@ -178,7 +178,7 @@ const useInvoiceStore = create(
           'Net Paid':      (Number(inv.amount_paid || 0) - Number(inv.refunded_amount || 0)),
           'Balance Due':   inv.balance_due,
           'Payment Terms': getPaymentTermLabel(inv.payment_terms),
-          'Status':        inv.status,
+          'Status':        inv.status === 'sent' ? 'Pending' : inv.status,
           'Items':         inv.item_count,
           'Payments':      inv.payment_count,
           'Created By':    inv.created_by_name,

@@ -1,0 +1,8 @@
+/* Native semantic checkbox with the same visual treatment as User Permissions. */
+.brand-checkbox-input { appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: 0 0 18px; width: 18px; height: 18px; border: 1px solid #9aaac1; border-radius: 4px; background: #fff; cursor: pointer; vertical-align: middle; margin: 2px 0 0; }
+.theme-dark .brand-checkbox-input { background: #1a2740; border-color: #8194af; }
+.brand-checkbox-input:checked, .theme-dark .brand-checkbox-input:checked { background: #1a56db; border-color: #1a56db; }
+.brand-checkbox-input:checked::after { content: ''; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.brand-checkbox-input:focus-visible { outline: 2px solid #6195ff; outline-offset: 3px; }
+.brand-checkbox-input:disabled { opacity: .6; cursor: not-allowed; }
+@media (forced-colors: active) { .brand-checkbox-input, .theme-dark .brand-checkbox-input { appearance: auto; -webkit-appearance: auto; } .brand-checkbox-input:checked::after { content: none; } }

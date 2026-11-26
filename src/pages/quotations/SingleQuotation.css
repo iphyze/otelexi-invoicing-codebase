@@ -146,3 +146,10 @@
 .theme-dark .sq-workflow-guide { background: rgba(59,130,246,0.07); border-color: rgba(96,165,250,0.14); }
 .theme-dark .sq-workflow-step.is-current { color: #60a5fa; background: rgba(96,165,250,0.09); border-color: rgba(96,165,250,0.15); }
 @media (max-width: 900px) { .sq-workflow-guide { align-items: flex-start; flex-direction: column; } .sq-workflow-steps { justify-content: flex-start; } }
+
+/* Permission combinations can expose every action simultaneously. */
+.sq-hero { min-width: 0; max-width: 100%; }
+.sq-hero-left { min-width: 0; max-width: 100%; }
+.sq-hero-actions { flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.sq-hero-actions > * { min-width: 0; max-width: 100%; }
+.sq-hero-actions button, .sq-hero-actions a { white-space: normal; overflow-wrap: anywhere; text-align: center; }

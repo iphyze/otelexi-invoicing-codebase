@@ -1,5 +1,6 @@
 import { usePermissions, usePermissionStore } from '../../permissions/usePermissions';
 import { hasPermissions } from '../../permissions/access';
+import { currentAccessEpoch, isCurrentAccess } from '../../permissions/accessEpoch';
 import useAuthStore from '../../stores/useAuthStore';
 // components/pdf/PDFDownloadButton.jsx
 // Reusable PDF download button for invoices, quotations, proformas and receipts.
@@ -73,7 +74,42 @@ const downloadBlob = (blob, filename) => {
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
 };
 
-const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF' }) => {
+// Chrome/Edge and other browsers with an embedded PDF viewer can print the same
+// generated PDF without saving a file. Keep the object URL alive through the dialog.
+const printBlob = (blob, stillAllowed, onError) => {
+  const url = URL.createObjectURL(blob);
+  const frame = document.createElement('iframe');
+  frame.title = 'Print document';
+  Object.assign(frame.style, { position: 'fixed', width: '100vw', height: '100vh', opacity: '0', pointerEvents: 'none', top: '0', left: '-110vw', border: '0' });
+  let finished = false;
+  let cleanupTimer;
+  const cleanup = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(cleanupTimer);
+    frame.remove();
+    URL.revokeObjectURL(url);
+  };
+  frame.onload = () => {
+    window.setTimeout(() => {
+      if (finished) return;
+      if (!stillAllowed()) { cleanup(); return; }
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch (error) {
+        cleanup();
+        onError();
+      }
+    }, 500);
+  };
+  frame.onerror = () => { cleanup(); onError(); };
+  frame.src = url;
+  document.body.appendChild(frame);
+  cleanupTimer = window.setTimeout(cleanup, 120000);
+};
+
+const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF', printMode = false }) => {
   const permission = { invoice: "invoices.download", quotation: "quotations.download", proforma: "proformas.download", receipt: "receipts.download", credit_note: "credit_notes.download", delivery_note: "delivery_notes.download" }[type];
   const { can } = usePermissions();
   const allowed = Boolean(permission) && can(permission);
@@ -116,6 +152,7 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF' }
     }
 
     const accountId = String(useAuthStore.getState().user?.id);
+    const epoch = currentAccessEpoch();
     setGenerating(true);
 
     try {
@@ -125,7 +162,11 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF' }
         throw new Error('Generated PDF was empty.');
       }
 
-      if (String(useAuthStore.getState().user?.id) === accountId && usePermissionStore.getState().accountId === accountId && hasPermissions(usePermissionStore.getState().keys, permission)) downloadBlob(blob, pdfDocument.filename);
+      const stillAllowed = () => isCurrentAccess(epoch) && String(useAuthStore.getState().user?.id) === accountId && usePermissionStore.getState().accountId === accountId && hasPermissions(usePermissionStore.getState().keys, permission);
+      if (stillAllowed()) {
+        if (printMode) printBlob(blob, stillAllowed, () => showToast('Unable to print directly in this browser. Use Preview or Download PDF instead.', 'error'));
+        else downloadBlob(blob, pdfDocument.filename);
+      }
     } catch (error) {
       console.error(`Failed to generate ${type || 'document'} PDF:`, error);
       showToast(
@@ -160,7 +201,7 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF' }
         </>
       ) : (
         <>
-          <i className="fas fa-file-pdf" /> {label}
+          <i className={`fas ${printMode ? 'fa-print' : 'fa-file-pdf'}`} /> {label}
         </>
       )}
     </button>

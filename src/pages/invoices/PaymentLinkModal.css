@@ -42,3 +42,8 @@
 .plm-spinner { width:14px; height:14px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:plmSpin .75s linear infinite; }
 @keyframes plmSpin { to { transform:rotate(360deg); } }
 @media(max-width:640px){ .plm-provider-grid{grid-template-columns:1fr}.plm-actions{flex-direction:column-reverse}.plm-btn{width:100%} }
+
+.plm-provider-grid.manual-only { grid-template-columns:1fr; }
+.plm-email-input { width:100%; min-width:0; box-sizing:border-box; padding:12px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc; color:inherit; font:inherit; }
+.theme-dark .plm-email-input { background:#172239; border-color:#34445d; }
+.plm-email-input:focus { outline:2px solid #6195ff; outline-offset:1px; }

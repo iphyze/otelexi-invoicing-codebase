@@ -83,6 +83,7 @@ const PreviewProforma = () => {
                 <div className="sinv-hero-actions">
                   {/* This is the button you wanted inside the screen */}
                   <PDFDownloadButton type="proforma" doc={inv} label="Download PDF" />
+                  <PDFDownloadButton type="proforma" doc={inv} label="Print" printMode />
 
                 </div>
               
