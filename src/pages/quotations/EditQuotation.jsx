@@ -123,6 +123,9 @@ const EditQuotation = () => {
 
   const totals = calcTotals(items, form.discount_type, form.discount_value);
 
+  const allocatedNumber = quotation?.quotation_number || '';
+  const clientNumberLocked = /^[A-Z]+\/[A-Z0-9]{1,12}\/\d{4}\/\d+$/.test(allocatedNumber);
+  const allocatedIssueYear = quotation?.issue_date?.slice(0,4);
   const clientOptions = clients.map((c) => ({
     value: c.id,
     label: `${c.company_name} — ${c.city}`,
@@ -242,13 +245,13 @@ const EditQuotation = () => {
                     <SelectInput
                       options={clientOptions}
                       value={form.client_id}
-                      onChange={handleClientChange}
+                      onChange={handleClientChange} disabled={clientNumberLocked}
                       placeholder="Select active client..."
                       searchable
                       error={errors.client_id}
                     />
                   </div>
-                  {form.client_id && (
+                  {form.client_id && !clientNumberLocked && (
                     <button
                       type="button"
                       className="qf-clear-btn"
@@ -258,9 +261,9 @@ const EditQuotation = () => {
                       <i className="fas fa-xmark" />
                     </button>
                   )}
-                  <PermissionGate permission="clients.create"><button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)} title="Add new client">
+                  {!clientNumberLocked && <PermissionGate permission="clients.create"><button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)} title="Add new client">
                     <i className="fas fa-plus" /> New
-                  </button></PermissionGate>
+                  </button></PermissionGate>}
                 </div>
                 {errors.client_id && <span className="qf-error"><i className="fas fa-circle-exclamation" /> {errors.client_id}</span>}
               </div>
@@ -273,7 +276,7 @@ const EditQuotation = () => {
                     required
                     value={form.issue_date}
                     onChange={(v) => setField('issue_date', v)}
-                    error={errors.issue_date}
+                    error={errors.issue_date} minDate={allocatedIssueYear ? `${allocatedIssueYear}-01-01` : undefined} maxDate={allocatedIssueYear ? `${allocatedIssueYear}-12-31` : undefined}
                   />
                 </div>
                 <div className="qf-field">
@@ -344,6 +347,8 @@ const EditQuotation = () => {
           <div className="qf-sidebar">
             <div className={`qf-card qf-sticky theme-${theme}`}>
               <h3 className="qf-card-title"><i className="fas fa-receipt" /> Summary</h3>
+              <div className="qf-info-chip" style={{overflowWrap:'anywhere',marginTop:12}}><i className="fas fa-lock"/><span>{allocatedNumber} — number retained on save</span></div>
+              <p style={{fontSize:12,margin:'6px 0 12px'}}>The issue year cannot change. {clientNumberLocked && 'The client is locked for this client-specific number.'}</p>
 
               <div className="qf-summary">
                 <div className="qf-sum-row">

@@ -1,3 +1,4 @@
+import DocumentNumberPreview from '../../components/numbering/DocumentNumberPreview';
 import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
 import PermissionGate from '../../components/PermissionGate';
@@ -230,6 +231,7 @@ const CreateInvoice = () => {
           <div className="qf-sidebar">
             <div className={`qf-card qf-sticky theme-${theme}`}>
               <h3 className="qf-card-title"><i className="fas fa-receipt" /> Summary</h3>
+              <DocumentNumberPreview type="invoice" clientId={form.client_id} issueDate={form.issue_date} />
               <div className="qf-summary">
                 <div className="qf-sum-row"><span>Subtotal</span><span>₦{Number(totals.subtotal).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span></div>
                 {totals.discount_amount > 0 && (

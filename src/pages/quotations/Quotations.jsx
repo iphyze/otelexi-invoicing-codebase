@@ -1,3 +1,4 @@
+import DocumentNumberPreview from '../../components/numbering/DocumentNumberPreview';
 import ReturnToDraft from '../../components/documents/ReturnToDraft';
 import { usePermissions } from '../../permissions/usePermissions';
 import PermissionGate from '../../components/PermissionGate';
@@ -526,7 +527,7 @@ const Quotations = () => {
               disabled={actionLoading}
               compact
             />
-          ) : null}
+          ) : (confirm.type === 'convert-invoice' || confirm.type === 'convert-proforma') ? (<DocumentNumberPreview type={confirm.type === 'convert-proforma' ? 'proforma' : 'invoice'} sourceType="quotation" sourceId={confirm.id} enabled={confirm.open} />) : null}
         />
       )}
 

@@ -1,3 +1,4 @@
+import DocumentNumberPreview from '../../components/numbering/DocumentNumberPreview';
 import ReturnToDraft from '../../components/documents/ReturnToDraft';
 import DocumentBankDetails from '../../components/documents/DocumentBankDetails';
 import PermissionGate from '../../components/PermissionGate';
@@ -445,6 +446,7 @@ const SingleQuotation = () => {
           confirmText={confirmConfig[confirm.type].btn}
           variant={confirmConfig[confirm.type].variant}
           loading={actionLoading}
+          extraContent={(confirm.type === 'convert-invoice' || confirm.type === 'convert-proforma') ? (<DocumentNumberPreview type={confirm.type === 'convert-proforma' ? 'proforma' : 'invoice'} sourceType="quotation" sourceId={id} enabled={confirm.open} />) : null}
         />
       )}
 

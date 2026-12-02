@@ -1,3 +1,4 @@
+import DocumentNumberPreview from '../../components/numbering/DocumentNumberPreview';
 import ReturnToDraft from '../../components/documents/ReturnToDraft';
 import { usePermissions } from '../../permissions/usePermissions';
 import PermissionGate from '../../components/PermissionGate';
@@ -505,7 +506,7 @@ const Proformas = () => {
               disabled={actionLoading}
               compact
             />
-          ) : null}
+          ) : (confirm.type === 'convert-invoice') ? (<DocumentNumberPreview type={confirm.type === 'convert-proforma' ? 'proforma' : 'invoice'} sourceType="proforma" sourceId={confirm.id} enabled={confirm.open} />) : null}
         />
       )}
 

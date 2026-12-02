@@ -1,3 +1,4 @@
+import DocumentNumbering from './pages/admin/DocumentNumbering';
 import { useEffect } from "react";
 import { Navigate, Routes, Route } from "react-router-dom";
 import './App.css';
@@ -132,6 +133,7 @@ const App = () => {
         <Route path="/inventory/stock-movements" element={<ProtectedRoute><PermissionRoute path="/inventory/stock-movements"><StockMovements /></PermissionRoute></ProtectedRoute>} />
 
         {/* Administration controls */}
+        <Route path="/admin/document-numbering" element={<ProtectedRoute><PermissionRoute path="/admin/document-numbering"><DocumentNumbering /></PermissionRoute></ProtectedRoute>} />
         <Route path="/admin/audit-logs" element={<ProtectedRoute><PermissionRoute path="/admin/audit-logs"><AuditLogs /></PermissionRoute></ProtectedRoute>} />
         <Route path="/admin/mail-diagnostics" element={<ProtectedRoute><PermissionRoute path="/admin/mail-diagnostics"><MailDiagnostics /></PermissionRoute></ProtectedRoute>} />
         <Route path="/admin/mail-settings" element={<ProtectedRoute><PermissionRoute path="/admin/mail-settings"><MailSettings /></PermissionRoute></ProtectedRoute>} />

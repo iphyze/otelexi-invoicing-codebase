@@ -107,6 +107,7 @@ const buildMenu = (keys) => {
       label: 'Administration',
       icon: 'fas fa-shield-halved',
       children: [
+        { label: 'Document Numbering', icon: 'fas fa-list-ol', to: '/admin/document-numbering' },
         { label: 'Audit Log', icon: 'fas fa-clipboard-list', to: '/admin/audit-logs' },
         { label: 'Security Settings', icon: 'fas fa-shield-heart', to: '/admin/security-settings' },
         { label: 'Mail Settings', icon: 'fas fa-envelope-open-text', to: '/admin/mail-settings' },

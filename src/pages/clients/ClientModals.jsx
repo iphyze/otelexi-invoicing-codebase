@@ -1,3 +1,6 @@
+import NumberingEditor, {useNumberingEditor} from '../../components/numbering/NumberingEditor';
+import {buildNumberingPayload} from '../../components/numbering/numberingModel';
+import {usePermissions} from '../../permissions/usePermissions';
 import PermissionGate from '../../components/PermissionGate';
 // pages/clients/ClientModals.jsx
 import React, { useState, useEffect, useRef } from 'react';
@@ -170,6 +173,12 @@ const ClientFormModalInner = ({ open, onClose, client = null }) => {
   const { createClient, editClient } = useClientStore();
   const { showToast } = useToastStore();
   const isEdit = !!client;
+  const {can} = usePermissions();
+  const showNumbering=can('document_numbering.view');
+  const [numberingOpen,setNumberingOpen]=useState(false);
+  const [numberingStarted,setNumberingStarted]=useState(false);
+  const numbering=useNumberingEditor({enabled:open&&showNumbering&&numberingStarted,clientId:client?.id??0,creating:!isEdit});
+  useEffect(()=>{if(!open){setNumberingOpen(false);setNumberingStarted(false);}},[open]);
 
   const [form, setForm] = useState({ ...EMPTY_CLIENT });
   const [errors, setErrors] = useState({});
@@ -201,12 +210,17 @@ const ClientFormModalInner = ({ open, onClose, client = null }) => {
     setLoading(true);
     try {
       const payload = { ...form };
+      delete payload.document_numbering;
+      if (showNumbering && numberingStarted && numbering.snapshot && numbering.draft) {
+        const changes=buildNumberingPayload(numbering.snapshot,numbering.draft,false,!isEdit);
+        if (changes) payload.document_numbering=changes;
+      }
       if (isEdit) payload.id = client.id;
       const res = isEdit ? await editClient(payload) : await createClient(payload);
       showToast(res.message || `Client ${isEdit ? 'updated' : 'created'} successfully.`, 'success');
       onClose();
     } catch (err) {
-      showToast(err.response?.data?.message || 'Something went wrong.', 'error');
+      showToast(err.response?.data?.message || err.message || 'Something went wrong.', 'error');
     } finally { setLoading(false); }
   };
 
@@ -285,6 +299,11 @@ const ClientFormModalInner = ({ open, onClose, client = null }) => {
           onChange={(e) => set('tax_id', e.target.value)} />
       </Field>
 
+      {showNumbering && <div className="dn-client-config">
+        <button type="button" className="dn-button" aria-expanded={numberingOpen} disabled={loading} onClick={()=>{setNumberingStarted(true);setNumberingOpen(v=>!v);}}><i className="fas fa-hashtag"/> {numberingOpen?'Hide':'Configure / view'} document numbering</button>
+        {numberingStarted && !numberingOpen && <small className="dn-muted">Any numbering changes will be saved with this client.</small>}
+        {numberingStarted && <div hidden={!numberingOpen} style={{marginTop:12}}><NumberingEditor editor={numbering} creating={!isEdit} disabled={loading}/></div>}
+      </div>}
       <div className="cf-actions">
         <button className="cf-btn cf-cancel" onClick={onClose} disabled={loading} type="button">Cancel</button>
         <button className="cf-btn cf-submit" onClick={handleSubmit} disabled={loading} type="button">

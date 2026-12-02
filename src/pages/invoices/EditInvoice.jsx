@@ -122,6 +122,9 @@ const EditInvoice = () => {
   const dueDate = form.issue_date ? calculatePaymentDueDate(form.issue_date, form.payment_terms) : '—';
 
   const totals = calcTotals(items, form.discount_type, form.discount_value);
+  const allocatedNumber = invoice?.invoice_number || '';
+  const clientNumberLocked = /^[A-Z]+\/[A-Z0-9]{1,12}\/\d{4}\/\d+$/.test(allocatedNumber);
+  const allocatedIssueYear = invoice?.issue_date?.slice(0,4);
   const clientOptions = clients.map((c) => ({ value: c.id, label: `${c.company_name} — ${c.city}`, icon: 'fa-building' }));
 
   const handleSave = async () => {
@@ -204,9 +207,9 @@ const EditInvoice = () => {
                 <label className="qf-label">Client <span className="qf-req">*</span></label>
                 <div className="qf-client-row">
                   <div className="qf-client-select">
-                    <SelectInput options={clientOptions} value={form.client_id} onChange={handleClientChange} placeholder="Select active client..." searchable error={errors.client_id} />
+                    <SelectInput options={clientOptions} value={form.client_id} onChange={handleClientChange} disabled={clientNumberLocked} placeholder="Select active client..." searchable error={errors.client_id} />
                   </div>
-                  {form.client_id && (
+                  {form.client_id && !clientNumberLocked && (
                     <button
                       type="button"
                       className="qf-clear-btn"
@@ -216,13 +219,13 @@ const EditInvoice = () => {
                       <i className="fas fa-xmark" />
                     </button>
                   )}
-                  <PermissionGate permission="clients.create"><button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)}><i className="fas fa-plus" /> New</button></PermissionGate>
+                  {!clientNumberLocked && <PermissionGate permission="clients.create"><button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)}><i className="fas fa-plus" /> New</button></PermissionGate>}
                 </div>
                 {errors.client_id && <span className="qf-error"><i className="fas fa-circle-exclamation" /> {errors.client_id}</span>}
               </div>
               <div className="qf-grid-3">
                 <div className="qf-field">
-                  <DatePicker label="Issue Date" required value={form.issue_date} onChange={(v) => setField('issue_date', v)} error={errors.issue_date} />
+                  <DatePicker label="Issue Date" required value={form.issue_date} onChange={(v) => setField('issue_date', v)} error={errors.issue_date} minDate={allocatedIssueYear ? `${allocatedIssueYear}-01-01` : undefined} maxDate={allocatedIssueYear ? `${allocatedIssueYear}-12-31` : undefined} />
                 </div>
                 <div className="qf-field">
                   <label className="qf-label">Payment Terms</label>
@@ -268,6 +271,8 @@ const EditInvoice = () => {
           <div className="qf-sidebar">
             <div className={`qf-card qf-sticky theme-${theme}`}>
               <h3 className="qf-card-title"><i className="fas fa-receipt" /> Summary</h3>
+              <div className="qf-info-chip" style={{overflowWrap:'anywhere',marginTop:12}}><i className="fas fa-lock"/><span>{allocatedNumber} — number retained on save</span></div>
+              <p style={{fontSize:12,margin:'6px 0 12px'}}>The issue year cannot change. {clientNumberLocked && 'The client is locked for this client-specific number.'}</p>
               <div className="qf-summary">
                 <div className="qf-sum-row"><span>Subtotal</span><span>₦{Number(totals.subtotal).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span></div>
                 {totals.discount_amount > 0 && <div className="qf-sum-row qf-sum-disc"><span>Discount ({form.discount_value}%)</span><span>-₦{Number(totals.discount_amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span></div>}

@@ -7,7 +7,7 @@ const MODULE_ICONS = {
   proformas: 'fa-file-circle-check', invoices: 'fa-file-invoice', credit_notes: 'fa-file-invoice-dollar',
   delivery_notes: 'fa-truck-ramp-box', payments: 'fa-money-check-dollar', receipts: 'fa-receipt',
   payment_links: 'fa-link', customer_portal: 'fa-user-shield', inventory: 'fa-warehouse',
-  users: 'fa-users-gear', company_settings: 'fa-building', audit_logs: 'fa-clipboard-list',
+  document_numbering: 'fa-list-ol', users: 'fa-users-gear', company_settings: 'fa-building', audit_logs: 'fa-clipboard-list',
   mail_settings: 'fa-envelope', mail_diagnostics: 'fa-envelope-open-text', security_settings: 'fa-shield-halved',
 };
 const iconFor = key => MODULE_ICONS[key] || (key.startsWith('report_') ? 'fa-chart-column' : 'fa-gear');

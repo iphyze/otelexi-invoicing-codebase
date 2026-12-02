@@ -20,6 +20,7 @@ export const routePermissions = {
   '/customer-portal-links': ['customer_portal.view'],
   '/delivery-notes': ['delivery_notes.view'], '/delivery-notes/:id': ['delivery_notes.view'],
   '/inventory/stock-movements': ['inventory.view_movements'],
+  '/admin/document-numbering': ['document_numbering.view'],
   '/admin/audit-logs': ['audit_logs.view'], '/admin/mail-diagnostics': ['mail_diagnostics.view'],
   '/admin/mail-settings': ['mail_settings.view'], '/admin/security-settings': ['security_settings.view'],
   '/settings/company': ['company_settings.view'], '/settings/users': ['users.view'],
