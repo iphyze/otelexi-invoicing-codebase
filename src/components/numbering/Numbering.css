@@ -8,3 +8,14 @@
 @media(max-width:1050px){.dn-admin-layout{grid-template-columns:1fr}}@media(max-width:600px){.dn-editor,.dn-card{padding:12px}.dn-series{padding:11px}.dn-admin{gap:12px}.dn-toolbar>*{max-width:100%}}
 
 .dn-document-preview{display:flex;flex-direction:column;gap:5px;padding:12px;margin:12px 0;border:1px solid #dce5f1;border-radius:10px;background:#eef4ff;color:#1a56db;min-width:0;overflow-wrap:anywhere;text-align:left}.dn-document-preview-label{font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center}.dn-document-preview strong{font-size:15px;font-variant-numeric:tabular-nums}.dn-document-preview small{font-size:12px;line-height:1.45;color:#596c86}.theme-dark .dn-document-preview{border-color:#33445e;background:#22395f;color:#a9c6ff}.theme-dark .dn-document-preview small{color:#a6b6cf}
+
+/* Document Numbering administration: align controls without changing shared toolbars. */
+.dn-admin .dn-year-toolbar{align-items:flex-end;gap:10px}
+.dn-admin .dn-year-toolbar .dn-field{flex:0 1 144px;min-width:120px;margin:0}
+.dn-admin .dn-year-toolbar .dn-field input,.dn-admin .dn-year-toolbar .dn-button,
+.dn-admin .dn-search-form .dn-search,.dn-admin .dn-search-actions .dn-button{height:44px;box-sizing:border-box;margin:0;line-height:1.25}
+.dn-admin .dn-year-toolbar .dn-button,.dn-admin .dn-search-actions .dn-button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.dn-admin .dn-search-form{display:flex;flex-direction:column;gap:10px;min-width:0;margin:0}
+.dn-admin .dn-search-actions{display:flex;gap:10px;min-width:0}
+.dn-admin .dn-search-actions .dn-button{flex:1 1 0;min-width:0}
+@media(max-width:480px){.dn-admin .dn-year-toolbar .dn-field{flex:1 1 100%;min-width:0}.dn-admin .dn-year-toolbar .dn-button{flex:1 1 0;min-width:0}}
