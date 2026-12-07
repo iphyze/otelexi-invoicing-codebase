@@ -1,4 +1,4 @@
-import DocumentNumberPreview from '../../components/numbering/DocumentNumberPreview';
+import DocumentNumberField, { useDocumentNumberField } from '../../components/numbering/DocumentNumberField';
 import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
 import PermissionGate from '../../components/PermissionGate';
@@ -62,6 +62,7 @@ const CreateQuotation = () => {
   });
 
   const [items, setItems] = useState([{ ...EMPTY_ITEM }]);
+  const numbering = useDocumentNumberField('quotation', form.client_id, form.issue_date);
 
   // Load clients for the dropdown
   useEffect(() => {
@@ -95,12 +96,14 @@ const CreateQuotation = () => {
   }));
 
   const handleSave = async (andSend = false) => {
+    if (saving || numbering.blocked) { if (numbering.blocked) showToast('Check the document number before saving.', 'error'); return; }
     const errs = validate(form, items);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
 
     setSaving(true);
     try {
       const payload = {
+        ...numbering.payload,
         client_id:      Number(form.client_id),
         issue_date:     form.issue_date,
         currency:       form.currency,
@@ -123,9 +126,16 @@ const CreateQuotation = () => {
       };
 
       const res = await createQuotation(payload);
-      showToast(res.message || 'Quotation created successfully.', 'success');
+      // A concurrent automatic allocation can change the advisory preview.
+      const assignedNumber = res.data?.quotation_number;
+      if (!numbering.manual && assignedNumber && assignedNumber !== numbering.value) {
+        showToast(`Quotation ${assignedNumber} created. The next available number was assigned.`, 'success');
+      } else {
+        showToast(res.message || 'Quotation created successfully.', 'success');
+      }
       navigate(`/quotations/${res.data.id}`);
     } catch (err) {
+      numbering.retry();
       showToast(err.response?.data?.message || 'Failed to create quotation.', 'error');
     } finally { setSaving(false); }
   };
@@ -214,6 +224,8 @@ const CreateQuotation = () => {
                 </div>
               </div>
 
+              <DocumentNumberField field={numbering} saving={saving} type="quotation" />
+
               {/* Currency + Exchange Rate */}
               <div className="qf-grid-2 qf-currency-row">
                 <div className="qf-field">
@@ -275,7 +287,6 @@ const CreateQuotation = () => {
           <div className="qf-sidebar">
             <div className={`qf-card qf-sticky theme-${theme}`}>
               <h3 className="qf-card-title"><i className="fas fa-receipt" /> Summary</h3>
-              <DocumentNumberPreview type="quotation" clientId={form.client_id} issueDate={form.issue_date} />
 
               <div className="qf-summary">
                 <div className="qf-sum-row">
@@ -315,10 +326,11 @@ const CreateQuotation = () => {
               </div>
 
               <div className="qf-actions">
+                {numbering.blocked && <p className="dn-number-submit-warning" role="status">Check the document number in the details section before saving.</p>}
                 <button
                   className="qf-save-btn draft"
                   onClick={() => handleSave(false)}
-                  disabled={saving}
+                  disabled={saving || numbering.blocked}
                   type="button"
                 >
                   {saving ? <><span className="qf-spinner" /> Saving...</> : <><i className="fas fa-floppy-disk" /> Save as Draft</>}

@@ -1,4 +1,4 @@
-import DocumentNumberPreview from '../../components/numbering/DocumentNumberPreview';
+import DocumentNumberField, { useDocumentNumberField } from '../../components/numbering/DocumentNumberField';
 import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
 import PermissionGate from '../../components/PermissionGate';
@@ -57,6 +57,7 @@ const CreateProforma = () => {
     discount_type: 'none', discount_value: 0, notes: '',
   });
   const [items, setItems] = useState([{ ...EMPTY_ITEM }]);
+  const numbering = useDocumentNumberField('proforma', form.client_id, form.issue_date);
 
   useEffect(() => {
     document.title = 'Otelex | New Proforma';
@@ -85,11 +86,13 @@ const CreateProforma = () => {
   }));
 
   const handleSave = async () => {
+    if (saving || numbering.blocked) { if (numbering.blocked) showToast('Check the document number before saving.', 'error'); return; }
     const errs = validate(form, items);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
     setSaving(true);
     try {
       const payload = {
+        ...numbering.payload,
         client_id:      Number(form.client_id),
         issue_date:     form.issue_date,
         currency:       form.currency,
@@ -111,9 +114,16 @@ const CreateProforma = () => {
         })),
       };
       const res = await createProforma(payload);
-      showToast(res.message || 'Proforma created successfully.', 'success');
+      // A concurrent automatic allocation can change the advisory preview.
+      const assignedNumber = res.data?.proforma_number;
+      if (!numbering.manual && assignedNumber && assignedNumber !== numbering.value) {
+        showToast(`Proforma ${assignedNumber} created. The next available number was assigned.`, 'success');
+      } else {
+        showToast(res.message || 'Proforma created successfully.', 'success');
+      }
       navigate(`/proformas/${res.data.id}`);
     } catch (err) {
+      numbering.retry();
       showToast(err.response?.data?.message || 'Failed to create proforma.', 'error');
     } finally { setSaving(false); }
   };
@@ -187,6 +197,8 @@ const CreateProforma = () => {
                 </div>
               </div>
 
+              <DocumentNumberField field={numbering} saving={saving} type="proforma" />
+
               {/* Currency */}
               <div className="qf-grid-2 qf-currency-row">
                 <div className="qf-field">
@@ -245,7 +257,6 @@ const CreateProforma = () => {
           <div className="qf-sidebar">
             <div className={`qf-card qf-sticky theme-${theme}`}>
               <h3 className="qf-card-title"><i className="fas fa-receipt" /> Summary</h3>
-              <DocumentNumberPreview type="proforma" clientId={form.client_id} issueDate={form.issue_date} />
               <div className="qf-summary">
                 <div className="qf-sum-row"><span>Subtotal</span><span>₦{Number(totals.subtotal).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span></div>
                 {totals.discount_amount > 0 && (
@@ -264,7 +275,8 @@ const CreateProforma = () => {
                 <div className="qf-info-chip"><i className="fas fa-list-ol" /><span>{items.length} item{items.length !== 1 ? 's' : ''}</span></div>
               </div>
               <div className="qf-actions">
-                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving} type="button">
+                {numbering.blocked && <p className="dn-number-submit-warning" role="status">Check the document number in the details section before saving.</p>}
+                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || numbering.blocked} type="button">
                   {saving ? <><span className="qf-spinner" /> Saving...</> : <><i className="fas fa-floppy-disk" /> Save as Draft</>}
                 </button>
               </div>
