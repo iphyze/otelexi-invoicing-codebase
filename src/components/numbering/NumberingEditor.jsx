@@ -36,23 +36,28 @@ export default function NumberingEditor({editor,company=false,creating=false,dis
   const canCode=!company && configure && (!snapshot.code || can('document_numbering.change_code'));
   return <section className="dn-editor" aria-label="Document numbering configuration">
     <div className="dn-intro"><span className="dn-icon"><i className="fas fa-hashtag"/></span><div><h3>Document Numbering</h3><p>{company?'Shared company sequences':'Independent document series for this client'} · {snapshot.year}</p></div></div>
-    <div className="dn-notice"><i className="fas fa-circle-info"/> <span>Changes apply to future documents only. Existing document numbers remain unchanged. Previews do not reserve numbers.</span></div>
+    <div className="dn-notice"><i className="fas fa-circle-info"/> <span>Set the automatic starting point higher or lower. Existing documents stay unchanged; occupied and historically reserved numbers are skipped automatically.</span></div>
     {!company && <label className="dn-field">Client reference code<input value={draft.code} maxLength={12} disabled={disabled||!canCode} onChange={e=>setDraft(d=>({...d,code:e.target.value.toUpperCase()}))} placeholder="e.g. LAM"/><small>1–12 letters or digits; historical codes stay reserved. One code for all custom series.</small></label>}
     <div className="dn-series-grid">
     {SERIES.map(([key,label,prefix])=>{
       const original=snapshot.series[key], value=draft.series[key], custom=!company && value.mode==='custom';
       const active=custom?original.custom:original.standard;
       const requested=value.next===''?active.next:value.next;
-      const next=custom&&!validCode(draft.code.trim().toUpperCase())?'Enter a client reference code':previewNumber(prefix,custom?draft.code.trim().toUpperCase():null,snapshot.year,requested);
+      const changedSeries=custom&&(draft.code.trim().toUpperCase()!==snapshot.code||value.rollover!==original.rollover);
+      const proposed=value.next!==''||changedSeries;
+      const proposedNumber=previewNumber(prefix,custom?draft.code.trim().toUpperCase():null,snapshot.year,requested);
+      const next=custom&&!validCode(draft.code.trim().toUpperCase())?'Enter a client reference code'
+        :proposed||!Object.hasOwn(active,'available_number')?proposedNumber
+        :active.available_number??'No available number in scan range';
       return <div className="dn-series" key={key}>
         <div className="dn-series-heading"><strong>{label}</strong><span className="dn-tag">{prefix}</span></div>
         {!company && <><div className="dn-field"><span>Numbering method</span><SelectInput options={MODE_OPTIONS} value={value.mode} disabled={disabled||!configure} onChange={mode=>patch(key,{mode,next:''})}/></div>
           {custom && <div className="dn-field"><span>Year rollover</span><SelectInput options={ROLLOVER_OPTIONS} value={value.rollover} disabled={disabled||!configure||original.established} onChange={rollover=>patch(key,{rollover,next:''})}/>{original.established&&<small>Locked to preserve sequence continuity.</small>}</div>}
           {!custom && original.established && <small className="dn-muted">Previous custom series is retained; switching back resumes it.</small>}
         </>}
-        <div className="dn-stats"><div><small>Reserved through</small><strong>{active.floor}</strong></div><div><small>Minimum next</small><strong>{active.next??'Exhausted'}</strong></div></div>
-        {(company || custom) && <label className="dn-field">Advance next number (optional)<input type="number" inputMode="numeric" min={active.next??MAX_SEQUENCE} max={MAX_SEQUENCE} step="1" value={value.next} placeholder={active.next==null?'Exhausted':String(active.next)} disabled={disabled||!advance||active.next==null} onChange={e=>patch(key,{next:e.target.value})}/><small>Enter the next unused number, not the last number issued.</small></label>}
-        <div className="dn-preview"><small>Next number preview</small><strong>{next}</strong></div>
+        <div className="dn-stats"><div><small>Counter position</small><strong>{active.floor}</strong></div><div><small>Configured start</small><strong>{active.next??'Exhausted'}</strong></div></div>
+        {(company || custom) && <label className="dn-field">Set next starting number (optional)<input type="number" inputMode="numeric" min={1} max={MAX_SEQUENCE} step="1" value={value.next} placeholder={active.next==null?'Exhausted':String(active.next)} disabled={disabled||!advance} onChange={e=>patch(key,{next:e.target.value})}/><small>Enter any positive starting number. Occupied and historical numbers are skipped.</small></label>}
+        <div className="dn-preview"><small>{proposed?'Proposed starting reference':'Next available automatic number'}</small><strong>{next}</strong>{proposed&&<small>Actual next available number will be shown after saving.</small>}</div>
       </div>;
     })}
     </div>

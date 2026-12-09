@@ -1,3 +1,4 @@
+import ChangeDocumentNumber from '../../components/numbering/ChangeDocumentNumber';
 import ReturnToDraft from '../../components/documents/ReturnToDraft';
 import DocumentBankDetails from '../../components/documents/DocumentBankDetails';
 import PermissionGate from '../../components/PermissionGate';
@@ -332,6 +333,7 @@ const SingleInvoice = () => {
               </div>
 
               <div className="sinv-hero-actions">
+                  <ChangeDocumentNumber kind="invoice" document={inv} className="sinv-act-btn" onSaved={()=>setRetryCount(c=>c+1)} />
                   <ReturnToDraft kind="invoice" document={inv} className="sinv-act-btn" />
                 {/* ── PDF Download — always visible when invoice is loaded ── */}
                 {/* <PDFDownloadButton type="invoice" doc={inv} label="Download PDF"/> */}

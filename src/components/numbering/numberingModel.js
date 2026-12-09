@@ -20,10 +20,15 @@ export function buildNumberingPayload(snapshot, draft, company=false, creating=f
       changes.mode=current.mode; changes.rollover=current.rollover;
     }
     if (current.next !== '') {
-      if (!company && current.mode!=='custom') throw new Error(`${label}: use company numbering administration to advance shared numbers.`);
-      const minimum=company ? old.standard.next : old.custom.next;
-      if (!validSequence(current.next) || minimum==null || Number(current.next)<minimum) throw new Error(`${label}: next number must be at least ${minimum ?? 'the available sequence limit'}.`);
-      if (Number(current.next)>minimum) changes.next=Number(current.next);
+      if (!company && current.mode!=='custom') throw new Error(`${label}: use company numbering administration to adjust shared numbers.`);
+      const active=company ? old.standard : old.custom;
+      if (!validSequence(current.next)) throw new Error(`${label}: enter a whole number from 1 to ${MAX_SEQUENCE}.`);
+      if (Number(current.next)!==active.next) {
+        changes.next=Number(current.next);
+        // Only compare a saved cursor for the same period. A newly configured
+        // profile has no prior sequence for a different rollover policy.
+        changes.expected_floor=creating?0:active.floor;
+      }
     }
     if (Object.keys(changes).length) result.series[type]=changes;
   }

@@ -1,4 +1,5 @@
-import DocumentNumberPreview from '../../components/numbering/DocumentNumberPreview';
+import ChangeDocumentNumber from '../../components/numbering/ChangeDocumentNumber';
+import ConversionConfirmModal from '../../components/numbering/ConversionConfirmModal';
 import ReturnToDraft from '../../components/documents/ReturnToDraft';
 import DocumentBankDetails from '../../components/documents/DocumentBankDetails';
 import PermissionGate from '../../components/PermissionGate';
@@ -74,7 +75,7 @@ const SingleProforma = () => {
   const canViewAll = can('proformas.view_all');
   const isMine     = p && (Number(user?.id) === Number(p.created_by?.id) || canViewAll);
 
-  const doAction = async (type) => {
+  const doAction = async (type, extra) => {
     setActionLoading(true);
     try {
       switch (type) {
@@ -85,7 +86,7 @@ const SingleProforma = () => {
           navigate('/proformas');
           return;
         case 'convert-invoice': {
-          const result = await convertToInvoice(id);
+          const result = await convertToInvoice(id, extra);
           const createdInvoice = result?.data?.invoice;
           showToast(
             createdInvoice?.invoice_number
@@ -186,6 +187,7 @@ const SingleProforma = () => {
                 </div>
 
                 <div className="sp-hero-actions">
+                  <ChangeDocumentNumber kind="proforma" document={p} className="sp-act-btn" onSaved={()=>setRetryCount(c=>c+1)} />
                   <ReturnToDraft kind="proforma" document={p} className="sp-act-btn" />
 
                   {/* ── PDF Download — always visible when proforma is loaded ── */}
@@ -384,16 +386,17 @@ const SingleProforma = () => {
       </div>
 
       {confirm.type && confirmConfig[confirm.type] && (
-        <ConfirmModal
+        <ConversionConfirmModal
+          sourceType="proforma" sourceId={id} targetType={confirm.type === 'convert-proforma' ? 'proforma' : confirm.type === 'convert-invoice' ? 'invoice' : null}
           open={confirm.open}
           onClose={() => setConfirm({ open: false, type: '' })}
-          onConfirm={() => doAction(confirm.type)}
+          onConfirm={(payload) => doAction(confirm.type, payload)}
           title={confirmConfig[confirm.type].title}
           message={confirmConfig[confirm.type].msg}
           confirmText={confirmConfig[confirm.type].btn}
           variant={confirmConfig[confirm.type].variant}
           loading={actionLoading}
-          extraContent={(confirm.type === 'convert-invoice') ? (<DocumentNumberPreview type={confirm.type === 'convert-proforma' ? 'proforma' : 'invoice'} sourceType="proforma" sourceId={id} enabled={confirm.open} />) : null}
+          
         />
       )}
 

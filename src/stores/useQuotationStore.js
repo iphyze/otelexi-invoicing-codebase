@@ -134,13 +134,13 @@ const useQuotationStore = create(
       },
 
       // ── Conversions ────────────────────────────────────────────
-      convertToProforma: async (id) => {
-        const res = await quotationService.convertToProforma(id);
+      convertToProforma: async (id, payload) => {
+        const res = await quotationService.convertToProforma(id, payload);
         get().refreshAfterAction(id);
         return res.data;
       },
-      convertToInvoice: async (id) => {
-        const res = await quotationService.convertToInvoice(id);
+      convertToInvoice: async (id, payload) => {
+        const res = await quotationService.convertToInvoice(id, payload);
         get().refreshAfterAction(id);
         return res.data;
       },

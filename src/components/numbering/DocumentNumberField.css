@@ -2,3 +2,82 @@
 .theme-dark .dn-number-field{--dn-number-bg:#162138;--dn-number-border:#33445e;--dn-number-text:#eef4ff;--dn-number-muted:#a6b6cf;--dn-number-accent:#a9c6ff;--dn-number-error:#fca5a5;--dn-number-success:#6ee7b7;--dn-number-warning:#fcd34d}
 .dn-number-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.dn-number-heading label{font-weight:600}.dn-number-mode{font:inherit;font-weight:600;color:var(--dn-number-accent);background:transparent;border:1px solid var(--dn-number-border);border-radius:8px;padding:7px 10px;cursor:pointer}.dn-number-mode:disabled{opacity:.5;cursor:not-allowed}.dn-number-mode:focus-visible,.dn-number-input:focus-visible{outline:2px solid var(--dn-number-accent);outline-offset:2px}.dn-number-input{width:100%;min-width:0;box-sizing:border-box;padding:11px 12px;border:1px solid var(--dn-number-border);border-radius:8px;background:transparent;font:inherit;color:var(--dn-number-text);font-weight:600;font-variant-numeric:tabular-nums}.dn-number-input[readonly]{color:var(--dn-number-muted)}.dn-number-input[aria-invalid=true]{border-color:var(--dn-number-error)}.dn-number-input::placeholder{color:var(--dn-number-muted);font-weight:400}.dn-number-status,.dn-number-field small{color:var(--dn-number-muted);overflow-wrap:anywhere}.dn-number-status.dn-number-error{color:var(--dn-number-error);font-weight:600}.dn-number-status.dn-number-success{color:var(--dn-number-success);font-weight:600}.dn-number-warning{color:var(--dn-number-warning);font-weight:600;overflow-wrap:anywhere}.dn-number-retry{align-self:flex-start}.dn-number-submit-warning{font-size:12px;line-height:1.5;margin:8px 0;color:#b91c1c}.theme-dark .dn-number-submit-warning{color:#fca5a5}
 .dn-number-auto-label{color:var(--dn-number-muted);font-size:12px;font-weight:600}.dn-number-input:disabled{opacity:.65;cursor:not-allowed}
+
+/* Creation/edit numbering cards only. Leave conversion and change-number drawers intact. */
+.dn-number-field.dn-number-form-card {
+  --dn-number-bg: #f7f9fd;
+  --dn-number-border: #d4e0f1;
+  --dn-field-input: #ffffff;
+  --dn-field-input-border: #c3d2e8;
+  --dn-field-tint: #eaf1ff;
+  --dn-field-action-border: #c0d2f6;
+  --dn-field-hover: #dce8ff;
+  --dn-field-ring: rgba(26,86,219,.13);
+  --dn-field-badge: #e9eff8;
+  gap: 11px;
+  padding: 16px;
+  border-radius: 14px;
+  box-sizing: border-box;
+  box-shadow: 0 2px 5px rgba(20,35,59,.025);
+}
+.theme-dark .dn-number-field.dn-number-form-card {
+  --dn-number-bg: #18253c;
+  --dn-number-border: #344760;
+  --dn-field-input: #111c30;
+  --dn-field-input-border: #455b7a;
+  --dn-field-tint: #21385c;
+  --dn-field-action-border: #425f98;
+  --dn-field-hover: #2b4773;
+  --dn-field-ring: rgba(137,178,255,.17);
+  --dn-field-badge: #253650;
+  box-shadow: none;
+}
+.dn-number-form-card > .dn-number-heading {gap: 10px 14px;align-items:center}
+.dn-number-form-card .dn-number-title {
+  display:inline-flex;align-items:center;gap:9px;min-width:0;
+  margin:0;color:var(--dn-number-text);font-size:13px;font-weight:700;line-height:1.4;
+}
+.dn-number-form-card .dn-number-title-icon {
+  display:inline-grid;place-items:center;flex:0 0 30px;width:30px;height:30px;
+  border-radius:9px;background:var(--dn-field-tint);color:var(--dn-number-accent);font-size:13px;
+}
+.dn-number-form-card .dn-number-heading-actions {gap:7px;align-items:center;min-width:0;max-width:100%}
+.dn-number-form-card .dn-number-mode {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  max-width:100%;min-height:34px;box-sizing:border-box;padding:7px 11px;
+  border:1px solid var(--dn-field-action-border);border-radius:8px;
+  background:var(--dn-field-tint);color:var(--dn-number-accent);
+  font-size:12px;font-weight:600;line-height:1.4;white-space:normal;text-align:center;
+  transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;
+}
+.dn-number-form-card .dn-number-mode:hover:not(:disabled) {background:var(--dn-field-hover);border-color:var(--dn-number-accent)}
+.dn-number-form-card .dn-number-mode:focus-visible {outline:2px solid var(--dn-number-accent);outline-offset:2px}
+.dn-number-form-card .dn-number-auto-label {
+  display:inline-flex;align-items:center;gap:6px;min-height:28px;box-sizing:border-box;
+  border-radius:999px;padding:5px 9px;background:var(--dn-field-badge);
+  color:var(--dn-number-muted);font-size:11px;font-weight:600;line-height:1.3;
+}
+.dn-number-form-card .dn-number-auto-dot {width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:var(--dn-number-accent)}
+.dn-number-form-card > .dn-number-input {
+  display:block;width:100%;min-width:0;min-height:46px;box-sizing:border-box;
+  margin:0;padding:11px 14px;border:1px solid var(--dn-field-input-border);border-radius:10px;
+  background:var(--dn-field-input);color:var(--dn-number-text);font-family:inherit;
+  font-size:14px;font-weight:600;line-height:1.5;letter-spacing:.015em;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+.dn-number-form-card > textarea.dn-number-input {font-size:13px;font-weight:400;letter-spacing:normal;resize:vertical}
+.dn-number-form-card > .dn-number-input:hover:not(:disabled) {border-color:var(--dn-number-accent)}
+.dn-number-form-card > .dn-number-input:focus {border-color:var(--dn-number-accent);outline:none;box-shadow:0 0 0 3px var(--dn-field-ring)}
+.dn-number-form-card > .dn-number-input[aria-invalid=true] {border-color:var(--dn-number-error)}
+.dn-number-form-card > .dn-number-input[aria-invalid=true]:focus {box-shadow:0 0 0 3px rgba(220,38,38,.13)}
+.dn-number-form-card > .dn-number-status {font-size:12px;line-height:1.5}
+.dn-number-form-card > .dn-number-status.dn-number-error,
+.dn-number-form-card > .dn-number-status.dn-number-success {padding:8px 10px;border:1px solid currentColor;border-radius:8px}
+.dn-number-form-card > .dn-number-warning,.dn-number-form-card > small {font-size:12px;line-height:1.5}
+@media(max-width:560px) {
+  .dn-number-field.dn-number-form-card {padding:12px;gap:10px}
+  .dn-number-form-card .dn-number-heading-actions {justify-content:flex-start}
+}
+@media(prefers-reduced-motion:reduce) {
+  .dn-number-form-card .dn-number-mode,.dn-number-form-card > .dn-number-input {transition:none}
+}

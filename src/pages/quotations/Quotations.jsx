@@ -1,4 +1,4 @@
-import DocumentNumberPreview from '../../components/numbering/DocumentNumberPreview';
+import ConversionConfirmModal from '../../components/numbering/ConversionConfirmModal';
 import ReturnToDraft from '../../components/documents/ReturnToDraft';
 import { usePermissions } from '../../permissions/usePermissions';
 import PermissionGate from '../../components/PermissionGate';
@@ -166,7 +166,7 @@ const Quotations = () => {
           showToast('Quotation accepted.', 'success');
           break;
         case 'convert-proforma': {
-          const result = await convertToProforma(id);
+          const result = await convertToProforma(id, extra);
           const createdProforma = result?.data?.proforma;
           showToast(
             createdProforma?.proforma_number
@@ -182,7 +182,7 @@ const Quotations = () => {
           break;
         }
         case 'convert-invoice': {
-          const result = await convertToInvoice(id);
+          const result = await convertToInvoice(id, extra);
           const createdInvoice = result?.data?.invoice;
           showToast(
             createdInvoice?.invoice_number
@@ -511,10 +511,11 @@ const Quotations = () => {
 
       {/* ── Confirm Modal ── */}
       {confirm.type && confirmConfig[confirm.type] && (
-        <ConfirmModal
+        <ConversionConfirmModal
+          sourceType="quotation" sourceId={confirm.id} targetType={confirm.type === 'convert-proforma' ? 'proforma' : confirm.type === 'convert-invoice' ? 'invoice' : null}
           open={confirm.open}
           onClose={() => setConfirm({ open: false, type: '', ids: [], id: null, mailProvider: 'system' })}
-          onConfirm={() => handleAction(confirm.type, confirm.id)}
+          onConfirm={(payload) => handleAction(confirm.type, confirm.id, payload)}
           title={confirmConfig[confirm.type].title}
           message={confirmConfig[confirm.type].msg}
           confirmText={confirmConfig[confirm.type].btn}
@@ -527,7 +528,7 @@ const Quotations = () => {
               disabled={actionLoading}
               compact
             />
-          ) : (confirm.type === 'convert-invoice' || confirm.type === 'convert-proforma') ? (<DocumentNumberPreview type={confirm.type === 'convert-proforma' ? 'proforma' : 'invoice'} sourceType="quotation" sourceId={confirm.id} enabled={confirm.open} />) : null}
+          ) : null}
         />
       )}
 

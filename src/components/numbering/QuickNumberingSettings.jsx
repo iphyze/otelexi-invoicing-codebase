@@ -61,7 +61,7 @@ function QuickNumberingDrawer({clientId,clientName,year,type,editing,mayWrite,on
     busyRef.current=true;setSaving(true);setSaveError('');
     try{
       // Existing API performs permission checks, version validation, transactional
-      // writes, audit logging and monotonic counter validation.
+      // writes, audit logging and stale-counter validation and occupied-number skipping.
       await service.save(clientId,payload);
     }catch(error){if(aliveRef.current){setSaveError(numberingError(error));busyRef.current=false;setSaving(false);}return;}
     if(!aliveRef.current)return;

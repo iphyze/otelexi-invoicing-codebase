@@ -1,4 +1,5 @@
-import DocumentNumberPreview from '../../components/numbering/DocumentNumberPreview';
+import ChangeDocumentNumber from '../../components/numbering/ChangeDocumentNumber';
+import ConversionConfirmModal from '../../components/numbering/ConversionConfirmModal';
 import ReturnToDraft from '../../components/documents/ReturnToDraft';
 import DocumentBankDetails from '../../components/documents/DocumentBankDetails';
 import PermissionGate from '../../components/PermissionGate';
@@ -91,7 +92,7 @@ const SingleQuotation = () => {
           navigate('/quotations');
           return;
         case 'convert-proforma': {
-          const result = await convertToProforma(id);
+          const result = await convertToProforma(id, extra);
           const createdProforma = result?.data?.proforma;
           showToast(
             createdProforma?.proforma_number
@@ -107,7 +108,7 @@ const SingleQuotation = () => {
           break;
         }
         case 'convert-invoice': {
-          const result = await convertToInvoice(id);
+          const result = await convertToInvoice(id, extra);
           const createdInvoice = result?.data?.invoice;
           showToast(
             createdInvoice?.invoice_number
@@ -209,6 +210,7 @@ const SingleQuotation = () => {
 
                 {/* Action buttons */}
                 <div className="sq-hero-actions">
+                  <ChangeDocumentNumber kind="quotation" document={q} className="sq-act-btn" onSaved={()=>setRetryCount(c=>c+1)} />
                   <ReturnToDraft kind="quotation" document={q} className="sq-act-btn" />
 
                 {/* ── PDF Download — always visible when quotation is loaded ── */}
@@ -437,16 +439,17 @@ const SingleQuotation = () => {
 
       {/* ── Modals ── */}
       {confirm.type && confirmConfig[confirm.type] && (
-        <ConfirmModal
+        <ConversionConfirmModal
+          sourceType="quotation" sourceId={id} targetType={confirm.type === 'convert-proforma' ? 'proforma' : confirm.type === 'convert-invoice' ? 'invoice' : null}
           open={confirm.open}
           onClose={() => setConfirm({ open: false, type: '' })}
-          onConfirm={() => doAction(confirm.type)}
+          onConfirm={(payload) => doAction(confirm.type, payload)}
           title={confirmConfig[confirm.type].title}
           message={confirmConfig[confirm.type].msg}
           confirmText={confirmConfig[confirm.type].btn}
           variant={confirmConfig[confirm.type].variant}
           loading={actionLoading}
-          extraContent={(confirm.type === 'convert-invoice' || confirm.type === 'convert-proforma') ? (<DocumentNumberPreview type={confirm.type === 'convert-proforma' ? 'proforma' : 'invoice'} sourceType="quotation" sourceId={id} enabled={confirm.open} />) : null}
+          
         />
       )}
 

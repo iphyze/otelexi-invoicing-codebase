@@ -23,6 +23,7 @@ const ConfirmModal = ({
   cancelText = 'Cancel',
   variant = 'danger',
   loading = false,
+  confirmDisabled = false,
   icon,
   extraContent = null,
   closeOnBackdrop = true,
@@ -108,7 +109,7 @@ const ConfirmModal = ({
             className={`cm-btn cm-confirm variant-${variant}`}
             onClick={onConfirm}
             type="button"
-            disabled={loading}
+            disabled={loading || confirmDisabled}
           >
             {loading
               ? <><span className="cm-spinner" /> Processing...</>
