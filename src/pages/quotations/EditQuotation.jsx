@@ -1,3 +1,4 @@
+import EditDocumentNumberField, { useEditDocumentNumber } from '../../components/numbering/EditDocumentNumberField';
 import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
 import PermissionGate from '../../components/PermissionGate';
@@ -124,6 +125,7 @@ const EditQuotation = () => {
   const totals = calcTotals(items, form.discount_type, form.discount_value);
 
   const allocatedNumber = quotation?.quotation_number || '';
+  const numberEdit = useEditDocumentNumber('quotation', id, allocatedNumber, form.client_id, form.issue_date);
   const clientNumberLocked = /^[A-Z]+\/[A-Z0-9]{1,12}\/\d{4}\/\d+$/.test(allocatedNumber);
   const allocatedIssueYear = quotation?.issue_date?.slice(0,4);
   const clientOptions = clients.map((c) => ({
@@ -133,12 +135,14 @@ const EditQuotation = () => {
   }));
 
   const handleSave = async () => {
+    if (saving || numberEdit.blocked) { showToast('Check the document number and reason before saving.', 'error'); return; }
     const errs = validate(form, items);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
 
     setSaving(true);
     try {
       const payload = {
+        ...numberEdit.payload,
         client_id:      Number(form.client_id),
         issue_date:     form.issue_date,
         currency:       form.currency,
@@ -236,6 +240,7 @@ const EditQuotation = () => {
             {/* Header Card */}
             <div className={`qf-card theme-${theme}`}>
               <h3 className="qf-card-title"><i className="fas fa-file-pen" /> Quotation Details</h3>
+              <EditDocumentNumberField field={numberEdit} type="quotation" saving={saving} />
 
               {/* Client */}
               <div className="qf-field">
@@ -347,7 +352,7 @@ const EditQuotation = () => {
           <div className="qf-sidebar">
             <div className={`qf-card qf-sticky theme-${theme}`}>
               <h3 className="qf-card-title"><i className="fas fa-receipt" /> Summary</h3>
-              <div className="qf-info-chip" style={{overflowWrap:'anywhere',marginTop:12}}><i className="fas fa-lock"/><span>{allocatedNumber} — number retained on save</span></div>
+              <div className="qf-info-chip" style={{overflowWrap:'anywhere',marginTop:12}}><i className="fas fa-lock"/><span>{numberEdit.changed ? numberEdit.value : allocatedNumber} — {numberEdit.changed ? "new number requested" : "number retained on save"}</span></div>
               <p style={{fontSize:12,margin:'6px 0 12px'}}>The issue year cannot change. {clientNumberLocked && 'The client is locked for this client-specific number.'}</p>
 
               <div className="qf-summary">
@@ -361,6 +366,7 @@ const EditQuotation = () => {
                     <span>-₦{Number(totals.discount_amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
                   </div>
                 )}
+                <div className="qf-sum-row"><span>Net amount (before VAT)</span><span>₦{Number(totals.taxable_amount).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
                 <div className="qf-sum-row">
                   <span>VAT</span>
                   <span>₦{Number(totals.tax_amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
@@ -388,7 +394,7 @@ const EditQuotation = () => {
               </div>
 
               <div className="qf-actions">
-                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving} type="button">
+                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || numberEdit.blocked} type="button">
                   {saving
                     ? <><span className="qf-spinner" /> Saving...</>
                     : <><i className="fas fa-floppy-disk" /> Save Changes</>

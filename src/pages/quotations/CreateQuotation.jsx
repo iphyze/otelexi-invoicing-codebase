@@ -299,6 +299,7 @@ const CreateQuotation = () => {
                     <span>-₦{Number(totals.discount_amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
                   </div>
                 )}
+                <div className="qf-sum-row"><span>Net amount (before VAT)</span><span>₦{Number(totals.taxable_amount).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
                 <div className="qf-sum-row">
                   <span>VAT</span>
                   <span>₦{Number(totals.tax_amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
