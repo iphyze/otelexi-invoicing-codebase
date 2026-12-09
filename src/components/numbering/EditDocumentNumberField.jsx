@@ -1,6 +1,7 @@
 import React, {useEffect,useId,useState} from 'react';
 import numberingService from '../../services/documentNumberingService';
 import './DocumentNumberField.css';
+import QuickNumberingSettings from './QuickNumberingSettings';
 
 // The saved number is always the default. Only an explicit change is submitted.
 export function useEditDocumentNumber(type,id,original,clientId,issueDate) {
@@ -30,7 +31,7 @@ export function useEditDocumentNumber(type,id,original,clientId,issueDate) {
   },[requestKey,ready,changed,localError]);
   const valid=current?.validation?.valid===true&&current.validation.number===normalized;
   const error=localError||current?.error||(current?.validation?.valid===false?current.validation.message:'');
-  return {value,original,changed,reason,ready,valid,error,skipped:current?.validation?.skipped||0,
+  return {clientId,issueDate,value,original,changed,reason,ready,valid,error,skipped:current?.validation?.skipped||0,
     blocked:!ready||(changed&&(!valid||!reason.trim()||new TextEncoder().encode(reason.trim()).length>2000)),
     change:v=>{setEntry({key,override:v.toUpperCase(),reason});setAttempt(a=>a+1);},
     setReason:v=>setEntry({key,override,reason:v}),
@@ -43,7 +44,9 @@ export default function EditDocumentNumberField({field,type,saving}) {
   const label={invoice:'Invoice number',quotation:'Quotation number',proforma:'Proforma number'}[type];
   return <div className="dn-number-field">
     <div className="dn-number-heading"><label htmlFor={id}>{label}</label>
-      {field.changed&&<button className="dn-number-mode" type="button" onClick={field.reset} disabled={saving}>Keep original number</button>}</div>
+      <div className="dn-number-heading-actions">
+      <QuickNumberingSettings clientId={field.clientId} issueDate={field.issueDate} type={type} editing disabled={saving||!field.ready} onSaved={field.retry}/>
+      {field.changed&&<button className="dn-number-mode" type="button" onClick={field.reset} disabled={saving}>Keep original number</button>}</div></div>
     <input id={id} className="dn-number-input" value={field.value||''} onChange={e=>field.change(e.target.value)} disabled={saving||!field.ready} maxLength={50} autoComplete="off" spellCheck={false} aria-invalid={!!field.error} aria-describedby={`${id}-status`}/>
     <div id={`${id}-status`} aria-live="polite" className={`dn-number-status ${field.error?'dn-number-error':field.changed&&field.valid?'dn-number-success':''}`}>
       {field.error||(!field.changed?'Keep this number or enter a new unused number in the configured series.':field.valid?'New number is available.':'Checking availability…')}

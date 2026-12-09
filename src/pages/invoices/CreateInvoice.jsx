@@ -90,7 +90,8 @@ const CreateInvoice = () => {
   const clientOptions = clients.map((c) => ({ value: c.id, label: `${c.company_name} — ${c.city}`, icon: 'fa-building' }));
 
   const handleSave = async () => {
-    if (saving || numbering.blocked) { if (numbering.blocked) showToast('Check the document number before saving.', 'error'); return; }
+    if (saving) return;
+    if (numbering.blocked) { showToast(numbering.blockMessage || 'Check the document number before saving.', 'error'); return; }
     const errs = validate(form, items);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
     setSaving(true);
@@ -128,7 +129,9 @@ const CreateInvoice = () => {
       }
       navigate(`/invoices/${res.data.id}`);
     } catch (err) {
-      numbering.retry();
+      // A failed save must not turn an untouched suggestion into a validation gate.
+      // Manual numbers must be rechecked because another user may have taken them.
+      if (numbering.manual || err.response?.status === 409) numbering.retry();
       showToast(err.response?.data?.message || 'Failed to create invoice.', 'error');
     } finally { setSaving(false); }
   };
@@ -263,7 +266,7 @@ const CreateInvoice = () => {
                 <div className="qf-info-chip"><i className="fas fa-list-ol" /><span>{items.length} item{items.length !== 1 ? 's' : ''}</span></div>
               </div>
               <div className="qf-actions">
-                {numbering.blocked && <p className="dn-number-submit-warning" role="status">Check the document number in the details section before saving.</p>}
+                {numbering.blocked && <p className="dn-number-submit-warning" role="status">{numbering.blockMessage}</p>}
                 <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || numbering.blocked} type="button">
                   {saving ? <><span className="qf-spinner" /> Saving...</> : <><i className="fas fa-floppy-disk" /> Save as Draft</>}
                 </button>

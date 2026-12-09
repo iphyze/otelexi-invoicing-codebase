@@ -96,7 +96,8 @@ const CreateQuotation = () => {
   }));
 
   const handleSave = async (andSend = false) => {
-    if (saving || numbering.blocked) { if (numbering.blocked) showToast('Check the document number before saving.', 'error'); return; }
+    if (saving) return;
+    if (numbering.blocked) { showToast(numbering.blockMessage || 'Check the document number before saving.', 'error'); return; }
     const errs = validate(form, items);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
 
@@ -135,7 +136,9 @@ const CreateQuotation = () => {
       }
       navigate(`/quotations/${res.data.id}`);
     } catch (err) {
-      numbering.retry();
+      // A failed save must not turn an untouched suggestion into a validation gate.
+      // Manual numbers must be rechecked because another user may have taken them.
+      if (numbering.manual || err.response?.status === 409) numbering.retry();
       showToast(err.response?.data?.message || 'Failed to create quotation.', 'error');
     } finally { setSaving(false); }
   };
@@ -327,7 +330,7 @@ const CreateQuotation = () => {
               </div>
 
               <div className="qf-actions">
-                {numbering.blocked && <p className="dn-number-submit-warning" role="status">Check the document number in the details section before saving.</p>}
+                {numbering.blocked && <p className="dn-number-submit-warning" role="status">{numbering.blockMessage}</p>}
                 <button
                   className="qf-save-btn draft"
                   onClick={() => handleSave(false)}

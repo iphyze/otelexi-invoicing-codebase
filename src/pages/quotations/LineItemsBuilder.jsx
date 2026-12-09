@@ -6,6 +6,7 @@ import productService from '../../services/productService';
 import { ProductFormModal } from '../products/ProductModals';
 import useProductStore from '../../stores/useProductStore';
 import './LineItemsBuilder.css';
+import { documentTotals } from '../../utils/documentTotals';
 
 // ── Helpers ───────────────────────────────────────────────────────
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -23,16 +24,8 @@ const calcItem = (item) => {
   return { ...item, discount_amount: round2(discAmt), tax_amount: taxAmt, line_total: lineTotal };
 };
 
-const calcTotals = (items, docDiscountType, docDiscountValue) => {
-  const subtotal  = round2(items.reduce((s, i) => s + i.line_total, 0));
-  const taxAmount = round2(items.reduce((s, i) => s + i.tax_amount, 0));
-  const discAmt   = docDiscountType === 'percentage' && docDiscountValue > 0
-    ? round2(subtotal * (parseFloat(docDiscountValue) / 100))
-    : 0;
-  const taxable = round2(subtotal - discAmt);
-  const total   = round2(taxable + taxAmount);
-  return { subtotal, discount_amount: discAmt, taxable_amount: taxable, tax_amount: taxAmount, total_amount: total };
-};
+const calcTotals = (items, docDiscountType, docDiscountValue) =>
+  documentTotals(items, docDiscountType, docDiscountValue);
 
 const EMPTY_ITEM = {
   product_id: null, description: '', quantity: 1,
@@ -398,7 +391,7 @@ const LineItemsBuilder = ({
       <div className="lib-items">
         {items.map((item, i) => (
           <ItemRow
-            key={i} item={item} index={i}
+            key={i} item={totals.lines[i]} index={i}
             onChange={updateItem} onRemove={removeItem}
             theme={theme} canRemove={items.length > 1}
           />
@@ -441,6 +434,11 @@ const LineItemsBuilder = ({
             <span className="lib-disc-amount">
               {totals.discount_amount > 0 ? `-${fmtAmt(totals.discount_amount)}` : '—'}
             </span>
+          </div>
+
+          <div className="lib-total-row">
+            <span>Net amount (before VAT)</span>
+            <span>{fmtAmt(totals.taxable_amount)}</span>
           </div>
 
           <div className="lib-total-row lib-tax-row">
