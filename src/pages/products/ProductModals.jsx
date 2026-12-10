@@ -6,6 +6,7 @@ import useThemeStore from '../../stores/useThemeStore';
 import useProductStore from '../../stores/useProductStore';
 import useToastStore from '../../stores/useToastStore';
 import SelectInput from '../../components/SelectInput';
+import ConfirmModal from '../../components/modals/ConfirmModal';
 import './ProductModals.css';
 
 // ── Options ───────────────────────────────────────────────────────
@@ -299,7 +300,7 @@ const QuickAddCategory = props => <PermissionGate permission="categories.create"
 
 const ProductFormModalInner = ({ open, onClose, product = null }) => {
   const { theme } = useThemeStore();
-  const { createProduct, editProduct, categoryOptions, fetchCategoryOptions } = useProductStore();
+  const { createProduct, editProduct, activateProducts, categoryOptions, fetchCategoryOptions } = useProductStore();
   const { showToast } = useToastStore();
   const isEdit = !!product;
 
@@ -307,6 +308,8 @@ const ProductFormModalInner = ({ open, onClose, product = null }) => {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [catModalOpen, setCatModalOpen] = useState(false);
+  const [activateConfirm, setActivateConfirm] = useState(false);
+  const [activating, setActivating] = useState(false);
 
   // Reload category options on open
   useEffect(() => {
@@ -323,6 +326,7 @@ const ProductFormModalInner = ({ open, onClose, product = null }) => {
           : { ...EMPTY_PRODUCT }
       );
       setErrors({});
+      setActivateConfirm(false);
     }
   }, [open, product]);
 
@@ -360,6 +364,8 @@ const ProductFormModalInner = ({ open, onClose, product = null }) => {
         reorder_level:  Number(form.reorder_level) || 0,
       };
 
+      // Status changes are explicit actions, never submitted from a stale edit snapshot.
+      delete payload.is_active;
       let res;
       if (isEdit) {
         res = await editProduct(product.id, payload);
@@ -375,6 +381,19 @@ const ProductFormModalInner = ({ open, onClose, product = null }) => {
     }
   };
 
+  const handleActivate = async () => {
+    if (!isEdit || activating) return;
+    setActivating(true);
+    try {
+      const result = await activateProducts([product.id]);
+      setForm(f => ({ ...f, is_active: 1 }));
+      setActivateConfirm(false);
+      showToast(result.message, 'success');
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Unable to activate product.', 'error');
+    } finally { setActivating(false); }
+  };
+
   // Build dropdown options from store
   const catOptions = categoryOptions.map((c) => ({
     value: c.id,
@@ -387,7 +406,7 @@ const ProductFormModalInner = ({ open, onClose, product = null }) => {
       <SlideOver
         open={open}
         onClose={onClose}
-        disabled={loading || catModalOpen}
+        disabled={loading || catModalOpen || activating || activateConfirm}
         title={isEdit ? 'Edit Product' : 'Add New Product'}
         subtitle={
           isEdit
@@ -396,6 +415,18 @@ const ProductFormModalInner = ({ open, onClose, product = null }) => {
         }
         theme={theme}
       >
+        {isEdit && (
+          <div className={`pm-product-status ${Number(form.is_active) === 0 ? 'is-inactive' : 'is-active'}`}>
+            <div className="pm-product-status-copy">
+              <strong><i className={`fas ${Number(form.is_active) === 0 ? 'fa-circle-xmark' : 'fa-circle-check'}`} /> {Number(form.is_active) === 0 ? 'Inactive product' : 'Active product'}</strong>
+              <span>{Number(form.is_active) === 0 ? 'Reactivate to make this product available in the catalogue.' : 'Available in the product catalogue.'}</span>
+            </div>
+            {Number(form.is_active) === 0 && (
+              <PermissionGate permission="products.activate"><button className="pm-activate-btn" type="button" disabled={loading || activating}
+                onClick={() => setActivateConfirm(true)}><i className="fas fa-toggle-on" /> Activate</button></PermissionGate>
+            )}
+          </div>
+        )}
         {/* Category field + inline add button */}
         <Field label="Category" required error={errors.category_id}>
           <div className="pm-category-row">
@@ -565,6 +596,15 @@ const ProductFormModalInner = ({ open, onClose, product = null }) => {
           </button>
         </div>
       </SlideOver>
+
+      <ConfirmModal
+        open={open && activateConfirm}
+        onClose={() => setActivateConfirm(false)}
+        onConfirm={handleActivate}
+        title="Activate Product"
+        message="This activates the product immediately without saving other form changes or altering stock."
+        confirmText="Activate" variant="success" loading={activating}
+      />
 
       {/* Inline Quick-Add Category modal — layered on top of slide-over */}
       <QuickAddCategory

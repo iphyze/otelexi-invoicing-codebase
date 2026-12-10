@@ -105,12 +105,15 @@ const ProductTable = () => {
   const { can } = usePermissions();
   const canManage = can('products.create') || can('products.update') || can('products.import') || can('products.deactivate') || can('products.delete');
   const canDelete = can('products.delete');
+  const canActivate = can('products.activate');
+  const canDeactivate = can('products.deactivate');
+  const canSelect = canActivate || canDeactivate || canDelete;
 
   const {
     products, meta, filters, loading, error,
     selectedIds, fetchProducts, setFilter, resetFilters,
     toggleSelect, toggleSelectAll, clearSelection,
-    deleteProducts, deactivateProducts,
+    deleteProducts, deactivateProducts, activateProducts,
     categoryOptions, fetchCategoryOptions,
     downloadProductsExcel,
   } = useProductStore();
@@ -163,9 +166,12 @@ const ProductTable = () => {
       if (confirm.type === 'delete') {
         await deleteProducts(confirm.ids);
         showToast(`${confirm.ids.length} product(s) deleted.`, 'success');
+      } else if (confirm.type === 'activate') {
+        const result = await activateProducts(confirm.ids);
+        showToast(result.message, 'success');
       } else if (confirm.type === 'deactivate') {
-        await deactivateProducts(confirm.ids);
-        showToast(`${confirm.ids.length} product(s) deactivated.`, 'success');
+        const result = await deactivateProducts(confirm.ids);
+        showToast(result.message, 'success');
       }
       setConfirm({ open: false, type: '', ids: [] });
     } catch (err) {
@@ -174,7 +180,12 @@ const ProductTable = () => {
   };
 
   const allIds = products.map((p) => p.id);
-  const allSelected = selectedIds.length === allIds.length && allIds.length > 0;
+  const selectedRows = products.filter(p => selectedIds.includes(p.id));
+  const visibleSelectedIds = selectedRows.map(p => p.id);
+  const inactiveSelected = selectedRows.filter(p => Number(p.is_active) === 0);
+  const activeSelected = selectedRows.filter(p => Number(p.is_active) === 1);
+  const bulkBusy = loading || actionLoading || Boolean(error);
+  const allSelected = allIds.length > 0 && allIds.every(id => selectedIds.includes(id));
   const totalPages = meta?.total_pages || 1;
   const currentPage = filters.page;
 
@@ -268,21 +279,32 @@ const ProductTable = () => {
       </div>
 
       {/* ── Bulk Bar ─────────────────────────────────────────── */}
-      {selectedIds.length > 0 && (can('products.deactivate') || canDelete) && (
+      {visibleSelectedIds.length > 0 && canSelect && !loading && !error && (
         <div className={`pt-bulk-bar theme-${theme}`}>
-          <span className="pt-bulk-count"><i className="fas fa-square-check" /> {selectedIds.length} selected</span>
+          <div className="pt-bulk-summary">
+            <span className="pt-bulk-count"><i className="fas fa-square-check" /> {visibleSelectedIds.length} selected on this page</span>
+            <span className="pt-bulk-breakdown">{activeSelected.length} active · {inactiveSelected.length} inactive</span>
+          </div>
           <div className="pt-bulk-actions">
-            {filters.status === 'active' && (
-              <PermissionGate permission="products.deactivate"><button className="pt-bulk-btn warning"
-                onClick={() => setConfirm({ open: true, type: 'deactivate', ids: selectedIds })} type="button">
-                <i className="fas fa-toggle-off" /> Deactivate
-              </button></PermissionGate>
+            {canActivate && (
+              <button className="pt-bulk-btn activate" type="button"
+                disabled={bulkBusy || inactiveSelected.length === 0}
+                onClick={() => setConfirm({ open: true, type: 'activate', ids: visibleSelectedIds, changes: inactiveSelected.length })}>
+                <i className="fas fa-toggle-on" /> Activate Selected ({inactiveSelected.length})
+              </button>
+            )}
+            {canDeactivate && (
+              <button className="pt-bulk-btn warning" type="button"
+                disabled={bulkBusy || activeSelected.length === 0}
+                onClick={() => setConfirm({ open: true, type: 'deactivate', ids: visibleSelectedIds, changes: activeSelected.length })}>
+                <i className="fas fa-toggle-off" /> Deactivate Selected ({activeSelected.length})
+              </button>
             )}
             {canDelete && <PermissionGate permission="products.delete"><button className="pt-bulk-btn danger"
-              onClick={() => setConfirm({ open: true, type: 'delete', ids: selectedIds })} type="button">
+              onClick={() => setConfirm({ open: true, type: 'delete', ids: visibleSelectedIds })} type="button">
               <i className="fas fa-trash" /> Delete
             </button></PermissionGate>}
-            <button className="pt-bulk-btn neutral" onClick={clearSelection} type="button">
+            <button className="pt-bulk-btn neutral" disabled={actionLoading} onClick={clearSelection} type="button">
               <i className="fas fa-xmark" /> Clear
             </button>
           </div>
@@ -295,10 +317,11 @@ const ProductTable = () => {
           <thead>
             <tr>
               <th className="pt-th pt-th-check">
-                {(can('products.deactivate') || canDelete) && (
+                {canSelect && (
                   <label className="pt-check-label">
                     <input type="checkbox" className="pt-check-input"
                       checked={allSelected}
+                      aria-label="Select all products on this page" disabled={loading || actionLoading || Boolean(error) || !allIds.length}
                       onChange={() => toggleSelectAll(allIds)} />
                     <span className="pt-check-box" />
                   </label>
@@ -350,10 +373,11 @@ const ProductTable = () => {
               products.map((product) => (
                 <tr key={product.id} className={`pt-row ${selectedIds.includes(product.id) ? 'is-selected' : ''}`}>
                   <td>
-                    {(can('products.deactivate') || canDelete) && (
+                    {canSelect && (
                       <label className="pt-check-label">
                         <input type="checkbox" className="pt-check-input"
                           checked={selectedIds.includes(product.id)}
+                          aria-label={`Select ${product.name}`} disabled={actionLoading}
                           onChange={() => toggleSelect(product.id)} />
                         <span className="pt-check-box" />
                       </label>
@@ -390,7 +414,7 @@ const ProductTable = () => {
                   <td>
                     <StockBadge status={product.stock_status} qty={product.stock_quantity} />
                   </td>
-                  <td><StatusBadge active={product.is_active === 1} /></td>
+                  <td><StatusBadge active={Number(product.is_active) === 1} /></td>
                   <td>
                     <div className="pt-row-actions">
                       <button className="pt-action-btn view" title="View Details"
@@ -401,11 +425,17 @@ const ProductTable = () => {
                         onClick={() => setModal({ type: 'product', data: product })}>
                         <i className="fas fa-pen" />
                       </button></PermissionGate>}
-                      {canManage && product.is_active === 1 && (
+                      {canManage && Number(product.is_active) === 1 && (
                         <PermissionGate permission="products.deactivate"><button className="pt-action-btn deactivate" title="Deactivate"
                           onClick={() => setConfirm({ open: true, type: 'deactivate', ids: [product.id] })}>
                           <i className="fas fa-toggle-off" />
                         </button></PermissionGate>
+                      )}
+                      {canActivate && Number(product.is_active) === 0 && (
+                        <button className="pt-action-btn activate" type="button" title="Activate product" aria-label={`Activate ${product.name}`}
+                          onClick={() => setConfirm({ open: true, type: 'activate', ids: [product.id] })}>
+                          <i className="fas fa-toggle-on" />
+                        </button>
                       )}
                       {canDelete && (
                         <PermissionGate permission="products.delete"><button className="pt-action-btn delete" title="Delete"
@@ -457,11 +487,20 @@ const ProductTable = () => {
       />
 
       <ConfirmModal
+        open={confirm.open && confirm.type === 'activate'}
+        onClose={() => setConfirm({ open: false, type: '', ids: [] })}
+        onConfirm={handleConfirmAction}
+        title="Activate Product(s)"
+        message={`Activate ${confirm.ids.length} selected product(s)? ${confirm.changes ?? confirm.ids.length} currently inactive. Already active products will be skipped. Existing stock and document records will not change.`}
+        confirmText="Activate" variant="success" loading={actionLoading}
+      />
+
+      <ConfirmModal
         open={confirm.open && confirm.type === 'deactivate'}
         onClose={() => setConfirm({ open: false, type: '', ids: [] })}
         onConfirm={handleConfirmAction}
         title="Deactivate Product(s)"
-        message={`Deactivating ${confirm.ids?.length} product(s) will hide them from active use and new quotations/invoices.`}
+        message={`Deactivate ${confirm.ids.length} selected product(s)? ${confirm.changes ?? confirm.ids.length} currently active. Already inactive products will be skipped. Deactivated products will be hidden from new documents; existing stock and document records will not change.`}
         confirmText="Deactivate" variant="warning" loading={actionLoading}
       />
     </div>

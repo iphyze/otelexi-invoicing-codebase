@@ -10,6 +10,7 @@ const productService = {
   editProduct: (id, data) => api.put(`/products/edit/${id}`, data),
   deleteProducts: (productIds) => api.delete('/products/delete', { data: { productIds } }),
   deactivateProducts: (productIds) => api.put('/products/deactivate', { productIds }),
+  activateProducts: (productIds) => api.put('/products/activate', { productIds }),
   getLowStock: (params) => api.get('/products/low-stock', { params }),
   previewProductImport: (data) => api.post('/products/import/preview', data),
   importProducts: (data) => api.post('/products/import', data),

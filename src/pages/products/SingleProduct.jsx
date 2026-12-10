@@ -102,7 +102,7 @@ const SingleProduct = () => {
   const { showToast } = useToastStore();
   const {
     fetchSingleProduct, selectedProduct: product, singleLoading,
-    deleteProducts, deactivateProducts,
+    deleteProducts, deactivateProducts, activateProducts,
     fetchCategoryOptions,
   } = useProductStore();
 
@@ -136,9 +136,13 @@ const SingleProduct = () => {
         await deleteProducts([product.id]);
         showToast('Product deleted.', 'success');
         navigate('/products');
+      } else if (confirm.type === 'activate') {
+        const result = await activateProducts([product.id]);
+        showToast(result.message, 'success');
+        setRetryCount((c) => c + 1);
       } else if (confirm.type === 'deactivate') {
-        await deactivateProducts([product.id]);
-        showToast('Product deactivated.', 'success');
+        const result = await deactivateProducts([product.id]);
+        showToast(result.message, 'success');
         setRetryCount((c) => c + 1);
       }
       setConfirm({ open: false, type: '' });
@@ -233,6 +237,12 @@ const SingleProduct = () => {
                     <PermissionGate permission="products.deactivate"><button className="sp-action-btn warning"
                       onClick={() => setConfirm({ open: true, type: 'deactivate' })} type="button">
                       <i className="fas fa-toggle-off" /> Deactivate
+                    </button></PermissionGate>
+                  )}
+                  {Number(product.is_active) === 0 && (
+                    <PermissionGate permission="products.activate"><button className="sp-action-btn activate"
+                      onClick={() => setConfirm({ open: true, type: 'activate' })} type="button">
+                      <i className="fas fa-toggle-on" /> Activate
                     </button></PermissionGate>
                   )}
                   <PermissionGate permission="products.delete"><button className="sp-action-btn danger"
@@ -334,6 +344,14 @@ const SingleProduct = () => {
         title="Delete Product"
         message="Permanently delete this product? Line items in existing invoices/quotations will be preserved but unlinked."
         confirmText="Yes, Delete" variant="danger" loading={actionLoading}
+      />
+      <ConfirmModal
+        open={confirm.open && confirm.type === 'activate'}
+        onClose={() => setConfirm({ open: false, type: '' })}
+        onConfirm={handleConfirm}
+        title="Activate Product"
+        message="Activate this product? It will become available in the catalogue again without changing stock or existing documents."
+        confirmText="Activate" variant="success" loading={actionLoading}
       />
       <ConfirmModal
         open={confirm.open && confirm.type === 'deactivate'}

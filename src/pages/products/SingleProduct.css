@@ -283,3 +283,8 @@
   .sp-hero-name { font-size: 18px; }
   .sp-card { padding: 18px; }
 }
+
+.sp-action-btn.activate { color: #047857; border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.09); }
+.sp-action-btn.activate:hover { background: rgba(16,185,129,0.16); border-color: #10b981; transform: translateY(-1px); }
+.theme-dark .sp-action-btn.activate { color: #6ee7b7; }
+.sp-action-btn.activate:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }

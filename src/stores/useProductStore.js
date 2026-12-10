@@ -37,9 +37,11 @@ const useProductStore = create(
       setFilter: (key, value) =>
         set((s) => ({
           filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 },
+          selectedIds: [],
         })),
       resetFilters: () =>
         set((s) => ({
+          selectedIds: [],
           filters: {
             ...DEFAULT_FILTERS,
             status: '',
@@ -71,7 +73,20 @@ const useProductStore = create(
         set({ loading: true, error: null });
         try {
           const res = await productService.getProducts(filters);
-          set({ products: res.data.data, meta: res.data.meta, loading: false });
+          // Ignore older page/filter responses so bulk selections always refer to the displayed page.
+          const current = get().filters;
+          if (Object.keys(current).some(key => String(current[key]) !== String(filters[key]))) return;
+          const lastPage = Math.max(1, Number(res.data.meta?.total_pages) || 1);
+          if (Number(filters.page) > lastPage) {
+            get().setFilter('page', lastPage);
+            // ProductTable's filter effect loads the valid page.
+            set({ products: [], meta: res.data.meta, loading: false });
+            get().fetchStats();
+            return;
+          }
+          const visible = new Set(res.data.data.map(p => p.id));
+          set(s => ({ products: res.data.data, meta: res.data.meta, loading: false,
+            selectedIds: s.selectedIds.filter(id => visible.has(id)) }));
           get().fetchStats();
         } catch (err) {
           set({ loading: false, error: err.response?.data?.message || 'Failed to load products.' });
@@ -129,9 +144,21 @@ const useProductStore = create(
         get().fetchProducts();
       },
       deactivateProducts: async (ids) => {
-        await productService.deactivateProducts(ids);
+        const res = await productService.deactivateProducts(ids);
+        assertCurrentAccess(epoch);
         set({ selectedIds: [] });
-        get().fetchProducts();
+        await get().fetchProducts();
+        assertCurrentAccess(epoch);
+        return res.data;
+      },
+
+      activateProducts: async (ids) => {
+        const res = await productService.activateProducts(ids);
+        assertCurrentAccess(epoch);
+        set({ selectedIds: [] });
+        await get().fetchProducts();
+        assertCurrentAccess(epoch);
+        return res.data;
       },
 
       // ── Selection ───────────────────────────────────────────
@@ -142,7 +169,7 @@ const useProductStore = create(
             : [...s.selectedIds, id],
         })),
       toggleSelectAll: (ids) =>
-        set((s) => ({ selectedIds: s.selectedIds.length === ids.length ? [] : [...ids] })),
+        set((s) => ({ selectedIds: ids.length > 0 && ids.every(id => s.selectedIds.includes(id)) ? [] : [...ids] })),
       clearSelection: () => set({ selectedIds: [] }),
 
       // ── Categories CRUD ─────────────────────────────────────
