@@ -1,3 +1,4 @@
+import { historicalMoney, historicalDate, historicalQuantity, historicalPdfStatus } from '../../utils/historicalPdfData';
 import { visibleTaxIdentifiers } from '../../utils/documentTaxIdentifiers';
 import React from 'react';
 import './PreviewInvoicePDF.css';
@@ -7,10 +8,11 @@ import LogoLight from '../../assets/images/otelexi/logo-light.png';
 import useThemeStore from '../../stores/useThemeStore';
 import useSettingsStore from '../../stores/useSettingsStore';
 
-const PreviewProformaPDF = ({ doc }) => {
+const PreviewProformaPDF = ({ doc, historical = false }) => {
   const { theme } = useThemeStore();
   const { settings } = useSettingsStore();
   const bank = doc.bank_details;
+  const money = historical ? historicalMoney : formatWithDecimals;
 
   const { id, 
     invoice_number, 
@@ -57,7 +59,8 @@ const PreviewProformaPDF = ({ doc }) => {
   const approved_by_name = doc.approved_by?.name;
 
   const logo = theme === 'dark' ? LogoDark : LogoLight;
-  const currentStatus = STATUS_META[status] || STATUS_META.draft;
+  const evidenceStatus = historical ? historicalPdfStatus('proforma', doc) : null;
+  const currentStatus = historical ? { ...evidenceStatus, cls: ({paidSt: STATUS_META.paid.cls, partialSt: STATUS_META.partial.cls, sentSt: STATUS_META.sent.cls})[evidenceStatus.style] || STATUS_META.draft.cls } : STATUS_META[status] || STATUS_META.draft;
 
   // ── DYNAMIC LOGIC: Determine Document Type ─────────────────────
   // Priority: Quotation > Proforma > Invoice
@@ -118,7 +121,7 @@ const PreviewProformaPDF = ({ doc }) => {
           {/* Dynamic Date Label (Due Date vs Expiry Date) */}
           <div className='pdf-flex-wrap mg-bottom'>
             <p className='pdf-flex-title'>{dateLabel}</p>
-            <p className='pdf-flex-text'>{dateValue}</p>
+            <p className='pdf-flex-text'>{historical ? historicalDate(dateValue) : dateValue}</p>
           </div>
 
           <div className={`pdf-status-badge ${currentStatus.cls}`}>
@@ -177,7 +180,7 @@ const PreviewProformaPDF = ({ doc }) => {
           </div>
           <div className='pdf-flex-wrap-two'>
             <p className='pdf-flex-title-two'>Expiry Date:</p>
-            <p className='pdf-flex-text-two'>{expiry_date}</p>
+            <p className='pdf-flex-text-two'>{historical ? historicalDate(expiry_date) : expiry_date}</p>
           </div>
         </div>
 
@@ -205,19 +208,19 @@ const PreviewProformaPDF = ({ doc }) => {
           return (
             <div key={i} className='pdf-flex-table pdf-flex-table-body'>
               <div className='pdf-tab-data pdf-tab-data-sn'>{i + 1}</div>
-              <div className='pdf-tab-data pdf-tab-data-desc'>{item.description}</div>
+              <div className='pdf-tab-data pdf-tab-data-desc'>{historical ? <span className='pdf-historical-description'>{item.description}{item.product_sku && `\nSKU: ${item.product_sku}`}</span> : item.description}</div>
               <div className='pdf-tab-data pdf-tab-data-amt'>
-                {formatWithDecimals(item.unit_price, item.currency)}
+                {money(item.unit_price, item.currency)}
               </div>
-              <div className='pdf-tab-data pdf-tab-data-val'>{item.quantity}</div>
-              <div className='pdf-tab-data pdf-tab-data-val'>{discPct}</div>
+              <div className='pdf-tab-data pdf-tab-data-val'>{historical ? historicalQuantity(item.quantity) : item.quantity}</div>
+              <div className='pdf-tab-data pdf-tab-data-val'>{historical ? '—' : discPct}</div>
               <div className='pdf-tab-data pdf-tab-data-amt'>
-                {item.discount_amount > 0
+                {historical ? '—' : item.discount_amount > 0
                   ? formatWithDecimals(item.discount_amount, item.currency)
                   : '0.00'}
               </div>
               <div className='pdf-tab-data pdf-tab-data-amt'>
-                {formatWithDecimals(item.line_total, item.currency)}
+                {money(item.line_total, item.currency)}
               </div>
             </div>
           );
@@ -259,22 +262,22 @@ const PreviewProformaPDF = ({ doc }) => {
         <div className='pdf-total-box'>
           <div className='pdf-total-flexbox'>
             <div className='pdf-total-title'>Subtotal</div>
-            <div className='pdf-total-value'>{formatWithDecimals(subtotal, currency)}</div>
+            <div className='pdf-total-value'>{money(subtotal, currency)}</div>
           </div>
 
           <div className='pdf-total-flexbox'>
             <div className='pdf-total-title'>Discount</div>
-            <div className='pdf-total-value'>{discount_amount > 0 ? `(${formatWithDecimals(discount_amount, currency)})` : '0.00'}</div>
+            <div className='pdf-total-value'>{historical ? money(discount_amount, currency) : discount_amount > 0 ? `(${formatWithDecimals(discount_amount, currency)})` : '0.00'}</div>
           </div>
 
           <div className='pdf-total-flexbox pdf-total-flexbox-nettotal'>
             <div className='pdf-total-title'>Net Total</div>
-            <div className='pdf-total-value'>{formatWithDecimals(subtotal - discount_amount, currency)}</div>
+            <div className='pdf-total-value'>{historical ? money(taxable_amount, currency) : formatWithDecimals(subtotal - discount_amount, currency)}</div>
           </div>
 
           <div className='pdf-total-flexbox'>
-            <div className='pdf-total-title'>VAT (7.5%)</div>
-            <div className='pdf-total-value'>{formatWithDecimals(tax_amount, currency)}</div>
+            <div className='pdf-total-title'>{historical ? 'VAT' : 'VAT (7.5%)'}</div>
+            <div className='pdf-total-value'>{money(tax_amount, currency)}</div>
           </div>
 
           <div className='pdf-total-flexbox pdf-total-flexbox-total'>
@@ -290,12 +293,12 @@ const PreviewProformaPDF = ({ doc }) => {
       <div className='pdf-note-amt-box'>
           <p className='pdf-amt-words-header'>Amount in words</p>
           <p className='pdf-amt-words-text'>{amountInWords(total_amount)}</p>
-          {notes && <p className='pdf-notes'>{notes}</p>}
-          <p className='pdf-notes'>{settings?.legal_footer}</p>
+          {notes && <p className={`pdf-notes${historical ? ' pdf-historical-notes' : ''}`}>{notes}</p>}
+          {!historical && <p className='pdf-notes'>{settings?.legal_footer}</p>}
       </div>
 
 
-      <div className="pdf-signature-box">
+      {!historical && <div className="pdf-signature-box">
         <div className="pdf-signature-group">
           <div className="pdf-signature-line">{created_by_name}</div>
           <div className="pdf-signature-text">Created By</div>
@@ -310,7 +313,7 @@ const PreviewProformaPDF = ({ doc }) => {
           <div className="pdf-signature-line"></div>
           <div className="pdf-signature-text">Received By</div>
         </div>
-      </div>
+      </div>}
 
       
       <div className='pdf-footer'>

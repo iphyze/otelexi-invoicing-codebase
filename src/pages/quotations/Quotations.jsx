@@ -144,7 +144,7 @@ const Quotations = () => {
   const submitSearch = useCallback(() => setFilter('search', searchInput.trim()), [searchInput]);
   const clearSearch = () => { setSearchInput(''); setFilter('search', ''); };
   const handleClearFilters = () => { setSearchInput(''); clearFilters(); };
-  const hasActiveFilters = Boolean(filters.search || filters.status || filters.client_id || filters.from || filters.to);
+  const hasActiveFilters = Boolean(filters.search || filters.status || filters.client_id || filters.from || filters.to || filters.sortBy !== 'created_at' || filters.sortOrder !== 'DESC');
 
   useEffect(() => { fetchQuotations(); }, [filters]);
   useEffect(() => { fetchStats(); document.title = 'Otelex | Quotations'; }, []);

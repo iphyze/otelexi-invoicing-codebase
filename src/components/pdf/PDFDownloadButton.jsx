@@ -25,7 +25,7 @@ const safeFileValue = (value, fallback) =>
 
 // Map type → PDF document component + file name.
 const makeDoc = (type, doc, settings) => {
-  if (doc?.historical_details) return canRenderHistorical(type,doc) ? {component:<HistoricalSourcePDF kind={type} doc={doc}/>,filename:`Otelex_Historical_${safeFileValue(doc.historical_details.recon_id,'record')}.pdf`} : null;
+  if (doc?.historical_details) return canRenderHistorical(type,doc) ? {component:<HistoricalSourcePDF kind={type} doc={doc} settings={settings}/>,filename:`Otelex_Historical_${safeFileValue(doc.historical_details.recon_id,'record')}.pdf`} : null;
   switch (type) {
     case 'invoice':
       return {
@@ -191,7 +191,7 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF', 
 
   if (!allowed || (doc?.historical_details && !canRenderHistorical(type,doc))) return null;
   const unavailable = !doc || !ready;
-  const displayLabel = doc?.historical_details ? (printMode ? 'Print historical copy' : 'Historical PDF') : label;
+  const displayLabel = label;
 
   return (
     <button

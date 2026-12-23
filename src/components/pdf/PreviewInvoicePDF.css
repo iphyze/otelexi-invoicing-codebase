@@ -611,3 +611,8 @@
 /* Keep long identifiers and descriptions inside their own cells. */
 .pdf-flex-table { flex-wrap: nowrap; }
 .pdf-flex-table .pdf-tab-data { min-width: 0; overflow-wrap: anywhere; word-break: normal; }
+
+/* Source notes and multiline source descriptions only, without changing ordinary previews. */
+.pdf-historical-description,.pdf-historical-notes { white-space:pre-line; overflow-wrap:anywhere; }
+.pdf-historical-notes {font-style:normal;color:#64748b;}
+.theme-dark .pdf-historical-notes {color:#a6b6cf;}

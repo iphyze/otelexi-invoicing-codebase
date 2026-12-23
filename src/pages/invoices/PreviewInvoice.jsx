@@ -7,8 +7,7 @@ import useThemeStore from '../../stores/useThemeStore';
 import useInvoiceStore from '../../stores/useInvoiceStore';
 import useToastStore from '../../stores/useToastStore';
 import PDFDownloadButton from '../../components/pdf/PDFDownloadButton';
-import {PDFViewer} from '@react-pdf/renderer';
-import HistoricalSourcePDF, {canRenderHistorical} from '../../components/pdf/HistoricalSourcePDF';
+import {canRenderHistorical, historicalPdfData} from '../../utils/historicalPdfData';
 import {usePermissions} from '../../permissions/usePermissions';
 import { fmt, STATUS_META } from '../../utils/helper';
 import PreviewInvoicePDF from '../../components/pdf/PreviewInvoicePDF';
@@ -91,7 +90,7 @@ const PreviewInvoice = () => {
               
               </div>
 
-              {inv.historical_details ? (can('invoices.download') && canRenderHistorical('invoice',inv) ? <PDFViewer style={{width:'100%',height:'75vh',border:0}}><HistoricalSourcePDF kind="invoice" doc={inv}/></PDFViewer> : <p>Historical PDF unavailable.</p>) : <PreviewInvoicePDF doc={inv}/>}
+              {inv.historical_details ? (can('invoices.download') && canRenderHistorical('invoice',inv) ? <PreviewInvoicePDF doc={historicalPdfData('invoice',inv)} historical /> : <p>Historical preview unavailable.</p>) : <PreviewInvoicePDF doc={inv}/>}
 
             </div>
           )}

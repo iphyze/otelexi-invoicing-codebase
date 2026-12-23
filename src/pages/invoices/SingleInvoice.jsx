@@ -401,7 +401,7 @@ const SingleInvoice = () => {
                 </div>
             </motion.div>
 
-            {inv.historical_details && <div className="sinv-card" role="note">Imported reconciliation record. Historical detail corrections remain available to authorized users. Use Reconcile Historical Payments for evidence-backed corrections. New receipts, customer links and ordinary financial adjustments remain restricted.</div>}
+            {inv.historical_details && <div className="sinv-historical-note" role="note"><i className="fas fa-circle-info" aria-hidden="true"/><div><strong>Historical record</strong><p>Authorized users can correct original details and reconcile evidenced payments. New receipts, customer links and ordinary financial adjustments remain restricted.</p></div></div>}
             {/* ── Payment progress bar ── */}
             {inv.status !== 'draft' && inv.status !== 'cancelled' && (
               <motion.div className={`sinv-progress-card theme-${theme}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }}>

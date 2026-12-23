@@ -31,7 +31,7 @@ const useQuotationStore = create(
       // ── Filters ────────────────────────────────────────────────
       setFilter: (key, value) =>
         set((s) => ({
-          filters: { ...s.filters, [key]: value, page: key === 'page' ? value : 1 },
+          filters: { ...s.filters, [key]: value, ...(key === 'sortBy' ? { sortOrder: 'DESC' } : {}), page: key === 'page' ? value : 1 },
           selectedIds: [],
         })),
       resetFilters: () => set({ filters: { ...DEFAULT_FILTERS }, selectedIds: [] }),
@@ -40,7 +40,7 @@ const useQuotationStore = create(
         filters: {
           ...DEFAULT_FILTERS,
           search: '', status: '', client_id: '', from: '', to: '',
-          sortBy: s.filters.sortBy, sortOrder: s.filters.sortOrder, limit: s.filters.limit, page: 1,
+          limit: s.filters.limit, page: 1,
         },
         selectedIds: [],
       })),
@@ -194,7 +194,19 @@ const useQuotationStore = create(
     })),
     {
       name: 'quotation-store',
-      partialize: (s) => ({ filters: s.filters }),
+      partialize: (s) => ({
+        filters: { ...s.filters, sortBy: DEFAULT_FILTERS.sortBy, sortOrder: DEFAULT_FILTERS.sortOrder, page: DEFAULT_FILTERS.page },
+      }),
+      merge: (persisted, current) => ({
+        ...current,
+        filters: {
+          ...current.filters,
+          ...persisted?.filters,
+          sortBy: DEFAULT_FILTERS.sortBy,
+          sortOrder: DEFAULT_FILTERS.sortOrder,
+          page: DEFAULT_FILTERS.page,
+        },
+      }),
     }
   )
 );

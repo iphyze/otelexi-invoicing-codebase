@@ -1,3 +1,4 @@
+import { historicalMoney, historicalDate, historicalQuantity, historicalPdfStatus } from '../../utils/historicalPdfData';
 import { wrapPdfDescription } from '../../utils/pdfTextLayout';
 import { visibleTaxIdentifiers } from '../../utils/documentTaxIdentifiers';
 // components/pdf/InvoicePDF.jsx
@@ -35,8 +36,10 @@ const WHITE = '#FFFFFF';
 const BORDER_GRAY = '#d8dbe0';
 
 // ── Main Component ────────────────────────────────────────────────
-const InvoicePDF = ({ invoice: inv, settings }) => {
+const InvoicePDF = ({ invoice: inv, settings, historical = false }) => {
   if (!inv) return null;
+  const money = historical ? historicalMoney : formatWithDecimals;
+  const date = historical ? historicalDate : fmtDate;
   const items = inv.items || [];
 
   // Settings fallback
@@ -55,7 +58,7 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
 
   const contactLine = `${company.address}, ${company.city}, ${company.state}. ${company.phone} | ${company.email}`;
 
-  const currentStatus = inv.status === 'sent' ? { ...PDF_STATUS_META.sent, label: 'Pending' } : PDF_STATUS_META[inv.status] || PDF_STATUS_META.draft;
+  const currentStatus = historical ? historicalPdfStatus('invoice', inv) : inv.status === 'sent' ? { ...PDF_STATUS_META.sent, label: 'Pending' } : PDF_STATUS_META[inv.status] || PDF_STATUS_META.draft;
   const statusStyle = S[currentStatus.style];
 
   return (
@@ -74,11 +77,11 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
 
               <View style={S.metaRow}>
                 <Text style={[S.metaLabel]}>Invoice Date:</Text>
-                <Text style={S.metaText}>{fmtDate(inv.issue_date)}</Text>
+                <Text style={S.metaText}>{date(inv.issue_date)}</Text>
               </View>
               <View style={[S.metaRow, { marginBottom: 10 }]}>
                 <Text style={[S.metaLabel]}>Due Date:</Text>
-                <Text style={S.metaText}>{fmtDate(inv.due_date)}</Text>
+                <Text style={S.metaText}>{date(inv.due_date)}</Text>
               </View>
 
               <View style={[S.pdfStBadge, statusStyle]}>
@@ -146,11 +149,11 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
                 <View wrap={false} key={i} style={i % 2 === 0 ? S.tableRow : S.tableRowAlt}>
                   <Text style={[S.tdText, S.colSN]}>{i + 1}</Text>
                   <Text style={[S.tdTextLeft, S.colDesc]}>{wrapPdfDescription(item.description)}</Text>
-                  <Text style={[S.tdTextRight, S.colUnit]}>{formatWithDecimals(item.unit_price)}</Text>
-                  <Text style={[S.tdText, S.colQty]}>{item.quantity}</Text>
-                  <Text style={[S.tdText, S.colPct]}>{discPct}</Text>
-                  <Text style={[S.tdTextRight, S.colDisc]}>{item.discount_amount > 0 ? formatWithDecimals(item.discount_amount) : '0.00'}</Text>
-                  <Text style={[S.tdTextRight, S.colTotal]}>{formatWithDecimals(item.line_total)}</Text>
+                  <Text style={[S.tdTextRight, S.colUnit]}>{money(item.unit_price)}</Text>
+                  <Text style={[S.tdText, S.colQty]}>{historical ? historicalQuantity(item.quantity) : item.quantity}</Text>
+                  <Text style={[S.tdText, S.colPct]}>{historical ? '—' : discPct}</Text>
+                  <Text style={[S.tdTextRight, S.colDisc]}>{historical ? '—' : item.discount_amount > 0 ? formatWithDecimals(item.discount_amount) : '0.00'}</Text>
+                  <Text style={[S.tdTextRight, S.colTotal]}>{money(item.line_total)}</Text>
                 </View>
               );
             })}
@@ -170,7 +173,7 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
           </View>
 
           {/* Keep the closing section together unless notes require pagination. */}
-          <View wrap={String(inv.notes || '').length + String(settings?.legal_footer || '').length > 400}>
+          <View wrap={historical || String(inv.notes || '').length + String(historical ? '' : settings?.legal_footer || '').length > 400}>
           <View wrap={false} style={S.bottomSection}>
             <View style={S.bankBox}>
               {bank && <>
@@ -194,23 +197,23 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
             <View style={S.totalsBox}>
               <View style={S.totalRow}>
                 <Text style={S.totalLabel}>Subtotal</Text>
-                <Text style={S.totalVal}>{formatWithDecimals(inv.subtotal)}</Text>
+                <Text style={S.totalVal}>{money(inv.subtotal)}</Text>
               </View>
 
               <View style={S.totalRow}>
                 <Text style={S.totalLabel}>Discount</Text>
-                <Text style={S.totalVal}>{inv.discount_amount > 0 ? `(${formatWithDecimals(inv.discount_amount)})` : '0.00'}</Text>
+                <Text style={S.totalVal}>{historical ? money(inv.discount_amount) : inv.discount_amount > 0 ? `(${formatWithDecimals(inv.discount_amount)})` : '0.00'}</Text>
               </View>
 
               {/* Net Total - Light Blue BG */}
               <View style={S.netTotalRow}>
                 <Text style={[S.totalLabel, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>Net Total</Text>
-                <Text style={[S.totalVal, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>{formatWithDecimals(inv.subtotal - inv.discount_amount)}</Text>
+                <Text style={[S.totalVal, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>{historical ? money(inv.taxable_amount) : formatWithDecimals(inv.subtotal - inv.discount_amount)}</Text>
               </View>
 
               <View style={S.totalRow}>
-                <Text style={S.totalLabel}>VAT (7.5%)</Text>
-                <Text style={S.totalVal}>{formatWithDecimals(inv.tax_amount)}</Text>
+                <Text style={S.totalLabel}>{historical ? 'VAT' : 'VAT (7.5%)'}</Text>
+                <Text style={S.totalVal}>{money(inv.tax_amount)}</Text>
               </View>
 
               {/* Grand Total - Dark Blue BG */}
@@ -222,15 +225,15 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
           </View>
 
           {/* Words and Notes */}
-          <View style={{ width: '50%' }}>
+          <View style={{ width: historical ? '100%' : '50%' }}>
             <Text style={[S.amtWordsTitle]}>Amount in words</Text>
             <Text style={S.amtWords}>{amountInWords(inv.total_amount)}</Text>
-            {inv.notes && <Text style={S.notesText}>{inv.notes}</Text>}
-            {settings?.legal_footer && <Text style={S.legalText}>{settings.legal_footer}</Text>}
+            {inv.notes && <Text style={historical ? [S.notesText, { color: TEXT_MAIN }] : S.notesText}>{inv.notes}</Text>}
+            {!historical && settings?.legal_footer && <Text style={S.legalText}>{settings.legal_footer}</Text>}
           </View>
 
           {/* Signatures */}
-          <View wrap={false} style={S.sigSection}>
+          {!historical && <View wrap={false} style={S.sigSection}>
             <View style={S.sigBox}>
               <Text style={S.sigLine}>{inv.created_by?.name || ''}</Text>
               <Text style={S.sigText}>Created By</Text>
@@ -243,13 +246,14 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
               <Text style={S.sigLine}></Text>
               <Text style={S.sigText}>Received By</Text>
             </View>
-          </View>
+          </View>}
 
           </View>
         </View>
 
         {/* ── FIXED FOOTER (Repeats) ── */}
         <View fixed style={S.footerFixed}>
+          {historical && <Text style={S.footerText}>Historical copy - not a new issuance</Text>}
           <Text style={S.footerText}>{contactLine}</Text>
           {company.website && <Text style={S.footerText}>{company.website}</Text>}
           <Text style={S.pageNum} render={({ pageNumber, totalPages }) => (

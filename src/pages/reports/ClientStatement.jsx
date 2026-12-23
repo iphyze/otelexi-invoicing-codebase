@@ -372,6 +372,7 @@ const ClientStatement = () => {
             className="rpt-export-btn"
             onClick={exportExcel}
             disabled={!statement || loading || exportingExcel || !!historicalReview}
+            title={historicalReview ? 'Export unavailable for recorded-ledger statements.' : undefined}
             type="button"
           >
             {exportingExcel
@@ -383,6 +384,7 @@ const ClientStatement = () => {
             className="rpt-export-btn rpt-export-pdf-btn"
             onClick={exportPdf}
             disabled={!statement || loading || exportingPdf || !!historicalReview}
+            title={historicalReview ? 'Export unavailable for recorded-ledger statements.' : undefined}
             type="button"
           >
             {exportingPdf
@@ -433,19 +435,13 @@ const ClientStatement = () => {
                 <div className="rpt-statement-period-meta">
                   <span className="rpt-statement-currency">{currency}</span>
                   <span>{summary.transaction_count} transaction{summary.transaction_count === 1 ? '' : 's'}</span>
-                  <span className={`rpt-balance-position ${historicalReview ? '' : balanceClass(summary.closing_balance)}`}>
+                  <span className={`rpt-balance-position ${historicalReview ? '' : balanceClass(summary.closing_balance)}`} title={historicalReview ? 'Recorded balances are not certified client debt.' : undefined}>
                     {historicalReview ? 'Recorded ledger only' : summary.balance_position === 'client_credit' ? 'Client Credit' : summary.balance_position === 'settled' ? 'Settled' : 'Receivable'}
                   </span>
                 </div>
               </div>
             </motion.section>
 
-            {historicalReview && <div className="rpt-card" role="note" style={{padding:16}}>
-              <h4>Historical reconciliation — internal view</h4>
-              <p>{historicalReview.notice}</p>
-              <p><strong>Opening portion awaiting verification:</strong> {formatMoney(historicalReview.opening_pending_verification,currency)} · <strong>Closing portion awaiting verification:</strong> {formatMoney(historicalReview.closing_pending_verification,currency)}</p>
-              <p>{historicalReview.unverified_invoice_count} historical invoice(s) have unverified payment evidence as of the current review. PDF and Excel exports are disabled for this view.</p>
-            </div>}
             {statement.has_multiple_currencies && (
               <div className="rpt-statement-currency-note">
                 <i className="fas fa-circle-info" />
@@ -473,6 +469,9 @@ const ClientStatement = () => {
                   <div>
                     <p className="rpt-kpi-label">{item.label}</p>
                     <h3 className={`rpt-kpi-value ${item.cls}`}>{formatMoney(item.value, currency)}</h3>
+                    {historicalReview && (index === 0 || index === 3) && Number(index === 0 ? historicalReview.opening_pending_verification : historicalReview.closing_pending_verification) > 0 && (
+                      <p className="rpt-statement-verification">{formatMoney(index === 0 ? historicalReview.opening_pending_verification : historicalReview.closing_pending_verification, currency)} awaiting verification</p>
+                    )}
                   </div>
                 </motion.div>
               ))}

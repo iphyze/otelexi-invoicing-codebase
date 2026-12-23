@@ -1,3 +1,4 @@
+import { historicalMoney, historicalDate, historicalQuantity, historicalPdfStatus } from '../../utils/historicalPdfData';
 import { wrapPdfCode, wrapPdfDescription } from '../../utils/pdfTextLayout';
 import { visibleTaxIdentifiers } from '../../utils/documentTaxIdentifiers';
 // components/pdf/QuotationPDF.jsx
@@ -37,12 +38,14 @@ const WHITE = '#FFFFFF';
 const BORDER_GRAY = '#d8dbe0';
 
 // ── Main Component ───────────────────────────────────────────────────
-const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
+const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation', historical = false }) => {
   if (!doc) return null;
+  const money = historical ? historicalMoney : formatWithDecimals;
+  const date = historical ? historicalDate : fmtDate;
   const bank = doc.bank_details;
   const items = doc.items || [];
   const showDiscount = items.some(item => Number(item.discount_amount) > 0);
-  const showDocumentDiscount = Number(doc.discount_amount) > 0;
+  const showDocumentDiscount = historical || Number(doc.discount_amount) > 0;
   const descCol = showDiscount ? S.colDesc : { width: '49%', flexShrink: 0 };
 
   const company = {
@@ -67,7 +70,7 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
   const dateLabel = isProforma ? 'Due Date:' : 'Expiry Date:';
   const dateValue = isProforma ? doc.due_date : doc.expiry_date;
 
-  const currentStatus = PDF_STATUS_META[doc.status] || PDF_STATUS_META.draft;
+  const currentStatus = historical ? historicalPdfStatus('quotation', doc) : PDF_STATUS_META[doc.status] || PDF_STATUS_META.draft;
   const statusStyle = S[currentStatus.style];
 
   // Helper Component for Client Rows
@@ -94,11 +97,11 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
 
               <View style={S.metaRow}>
                 <Text style={[S.metaLabel]}>Quote Date:</Text>
-                <Text style={S.metaText}>{fmtDate(doc.issue_date)}</Text>
+                <Text style={S.metaText}>{date(doc.issue_date)}</Text>
               </View>
               <View style={[S.metaRow, { marginBottom: 10 }]}>
                 <Text style={[S.metaLabel]}>{dateLabel}</Text>
-                <Text style={S.metaText}>{fmtDate(dateValue)}</Text>
+                <Text style={S.metaText}>{date(dateValue)}</Text>
               </View>
 
               <View style={[S.pdfStBadge, statusStyle]}>
@@ -131,7 +134,7 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
               <BilledRow label="VAT #" value={doc.client?.tax_id} />
               <BilledRow label="TIN" value={doc.client?.tin} />
               <BilledRow label="Reference" value={docNumber} />
-              <BilledRow label="Expiry Date" value={fmtDate(doc.expiry_date)} />
+              <BilledRow label="Expiry Date" value={date(doc.expiry_date)} />
             </View>
           </View>
 
@@ -155,11 +158,11 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
                 <View wrap={false} key={i} style={i % 2 === 0 ? S.tableRow : S.tableRowAlt}>
                   <Text style={[S.tdTextLeft, S.colCode]}>{wrapPdfCode(item.product_sku)}</Text>
                   <Text style={[S.tdTextLeft, descCol]}>{wrapPdfDescription(item.description)}</Text>
-                  <Text style={[S.tdText, S.colQty]}>{item.quantity}</Text>
-                  <Text style={[S.tdTextRight, S.colUnit]}>{formatWithDecimals(item.unit_price)}</Text>
-                  {showDiscount && <Text style={[S.tdText, S.colPct]}>{discPct}</Text>}
-                  {showDiscount && <Text style={[S.tdTextRight, S.colDisc]}>{item.discount_amount > 0 ? formatWithDecimals(item.discount_amount) : '0.00'}</Text>}
-                  <Text style={[S.tdTextRight, S.colTotal]}>{formatWithDecimals(item.line_total)}</Text>
+                  <Text style={[S.tdText, S.colQty]}>{historical ? historicalQuantity(item.quantity) : item.quantity}</Text>
+                  <Text style={[S.tdTextRight, S.colUnit]}>{money(item.unit_price)}</Text>
+                  {showDiscount && <Text style={[S.tdText, S.colPct]}>{historical ? '—' : discPct}</Text>}
+                  {showDiscount && <Text style={[S.tdTextRight, S.colDisc]}>{historical ? '—' : item.discount_amount > 0 ? formatWithDecimals(item.discount_amount) : '0.00'}</Text>}
+                  <Text style={[S.tdTextRight, S.colTotal]}>{money(item.line_total)}</Text>
                 </View>
               );
             })}
@@ -179,13 +182,12 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
           </View>
 
           {/* Keep the closing section together unless notes require pagination. */}
-          <View wrap={String(doc.notes || '').length + String(settings?.legal_footer || '').length > 400}>
+          <View wrap={historical || String(doc.notes || '').length + String(historical ? '' : settings?.legal_footer || '').length > 400}>
           <View wrap={false} style={S.bottomSection}>
             <View style={S.quoteNotice}>
-              <Text style={S.quoteNoticeHead}>Quotation Only</Text>
+              <Text style={S.quoteNoticeHead}>{historical ? 'Historical copy' : 'Quotation Only'}</Text>
               <Text style={S.quoteNoticeText}>
-                This quotation presents the proposed price and applicable tax only.
-                Payment should be made after an approved proforma invoice or final invoice is issued.
+                {historical ? 'Reproduced from recorded source values.' : 'This quotation presents the proposed price and applicable tax only. Payment should be made after an approved proforma invoice or final invoice is issued.'}
               </Text>
               {bank && <View style={{ marginTop: 8 }}>
                 <Text style={S.quoteNoticeHead}>Bank Details (for reference)</Text>
@@ -199,23 +201,23 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
             <View style={S.totalsBox}>
               <View style={S.totalRow}>
                 <Text style={S.totalLabel}>Subtotal</Text>
-                <Text style={S.totalVal}>{formatWithDecimals(doc.subtotal)}</Text>
+                <Text style={S.totalVal}>{money(doc.subtotal)}</Text>
               </View>
 
               {showDocumentDiscount && <><View style={S.totalRow}>
                 <Text style={S.totalLabel}>Discount</Text>
-                <Text style={S.totalVal}>{doc.discount_amount > 0 ? `(${formatWithDecimals(doc.discount_amount)})` : '0.00'}</Text>
+                <Text style={S.totalVal}>{historical ? money(doc.discount_amount) : doc.discount_amount > 0 ? `(${formatWithDecimals(doc.discount_amount)})` : '0.00'}</Text>
               </View>
 
               {/* Net Total - Light Blue BG */}
               <View style={S.netTotalRow}>
                 <Text style={[S.totalLabel, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>Net Total</Text>
-                <Text style={[S.totalVal, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>{formatWithDecimals(doc.subtotal - doc.discount_amount)}</Text>
+                <Text style={[S.totalVal, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>{historical ? money(doc.taxable_amount) : formatWithDecimals(doc.subtotal - doc.discount_amount)}</Text>
               </View></>}
 
               <View style={S.totalRow}>
-                <Text style={S.totalLabel}>VAT (7.5%)</Text>
-                <Text style={S.totalVal}>{formatWithDecimals(doc.tax_amount)}</Text>
+                <Text style={S.totalLabel}>{historical ? 'VAT' : 'VAT (7.5%)'}</Text>
+                <Text style={S.totalVal}>{money(doc.tax_amount)}</Text>
               </View>
 
               {/* Grand Total - Dark Blue BG */}
@@ -227,15 +229,15 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
           </View>
 
           {/* Words and Notes */}
-          <View style={{ width: '50%' }}>
+          <View style={{ width: historical ? '100%' : '50%' }}>
             <Text style={[S.amtWordsTitle]}>Amount in words</Text>
             <Text style={S.amtWords}>{amountInWords(doc.total_amount)}</Text>
-            {doc.notes && <Text style={S.notesText}>{doc.notes}</Text>}
-            {settings?.legal_footer && <Text style={S.legalText}>{settings.legal_footer}</Text>}
+            {doc.notes && <Text style={historical ? [S.notesText, { color: TEXT_MAIN }] : S.notesText}>{doc.notes}</Text>}
+            {!historical && settings?.legal_footer && <Text style={S.legalText}>{settings.legal_footer}</Text>}
           </View>
 
           {/* Signatures */}
-          <View wrap={false} style={S.sigSection}>
+          {!historical && <View wrap={false} style={S.sigSection}>
             <View style={S.sigBox}>
               <Text style={S.sigLine}>{doc.created_by?.name || ''}</Text>
               <Text style={S.sigText}>Created By</Text>
@@ -248,13 +250,14 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
               <Text style={S.sigLine}></Text>
               <Text style={S.sigText}>Received By</Text>
             </View>
-          </View>
+          </View>}
 
           </View>
         </View>
 
         {/* ── FIXED FOOTER (Repeats) ── */}
         <View fixed style={S.footerFixed}>
+          {historical && <Text style={S.footerText}>Historical copy - not a new issuance</Text>}
           <Text style={S.footerText}>{contactLine}</Text>
           {company.website && <Text style={S.footerText}>{company.website}</Text>}
           <Text style={S.pageNum} render={({ pageNumber, totalPages }) => (

@@ -705,3 +705,7 @@
 }
 
 .rpt-historical-scope { margin: 0 0 12px; padding: 10px 12px; border: 1px solid currentColor; border-radius: 8px; font-size: 0.85rem; opacity: .85; }
+
+/* Compact evidence cue in the existing statement KPI cards. */
+.rpt-statement-verification { margin: 5px 0 0; font-size: 11px; line-height: 1.4; font-weight: 500; color: #92400e; overflow-wrap: anywhere; }
+.theme-dark .rpt-statement-verification { color: #fbbf24; }

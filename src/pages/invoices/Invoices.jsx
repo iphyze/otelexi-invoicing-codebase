@@ -134,7 +134,7 @@ const Invoices = () => {
   const submitSearch = useCallback(() => setFilter('search', searchInput.trim()), [searchInput]);
   const clearSearch = () => { setSearchInput(''); setFilter('search', ''); };
   const handleClearFilters = () => { setSearchInput(''); clearFilters(); };
-  const hasActiveFilters = Boolean(filters.search || filters.status || filters.client_id || filters.from || filters.to);
+  const hasActiveFilters = Boolean(filters.search || filters.status || filters.client_id || filters.from || filters.to || filters.sortBy !== 'created_at' || filters.sortOrder !== 'DESC');
 
   const handleConfirmAction = async () => {
     setActionLoading(true);

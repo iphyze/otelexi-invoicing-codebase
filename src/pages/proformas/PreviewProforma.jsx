@@ -7,8 +7,7 @@ import useThemeStore from '../../stores/useThemeStore';
 import useProformaStore from '../../stores/useProformaStore';
 import useToastStore from '../../stores/useToastStore';
 import PDFDownloadButton from '../../components/pdf/PDFDownloadButton';
-import {PDFViewer} from '@react-pdf/renderer';
-import HistoricalSourcePDF, {canRenderHistorical} from '../../components/pdf/HistoricalSourcePDF';
+import {canRenderHistorical, historicalPdfData} from '../../utils/historicalPdfData';
 import {usePermissions} from '../../permissions/usePermissions';
 import { fmt, STATUS_META } from '../../utils/helper';
 import { motion } from 'framer-motion';
@@ -93,7 +92,7 @@ const PreviewProforma = () => {
               
               </div>
 
-              {inv.historical_details ? (can('proformas.download') && canRenderHistorical('proforma',inv) ? <PDFViewer style={{width:'100%',height:'75vh',border:0}}><HistoricalSourcePDF kind="proforma" doc={inv}/></PDFViewer> : <p>Historical PDF unavailable.</p>) : <PreviewProformaPDF doc={inv}/>}
+              {inv.historical_details ? (can('proformas.download') && canRenderHistorical('proforma',inv) ? <PreviewProformaPDF doc={historicalPdfData('proforma',inv)} historical /> : <p>Historical preview unavailable.</p>) : <PreviewProformaPDF doc={inv}/>}
 
             </div>
           )}

@@ -1,3 +1,4 @@
+import { historicalMoney, historicalDate, historicalQuantity, historicalPdfStatus } from '../../utils/historicalPdfData';
 import { wrapPdfCode, wrapPdfDescription } from '../../utils/pdfTextLayout';
 import { visibleTaxIdentifiers } from '../../utils/documentTaxIdentifiers';
 // components/pdf/ProformaPDF.jsx
@@ -37,8 +38,10 @@ const WHITE = '#FFFFFF';
 const BORDER_GRAY = '#d8dbe0';
 
 // ── Main Component ───────────────────────────────────────────────────
-const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
+const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma', historical = false }) => {
   if (!doc) return null;
+  const money = historical ? historicalMoney : formatWithDecimals;
+  const date = historical ? historicalDate : fmtDate;
   const items = doc.items || [];
 
   // Settings fallback
@@ -66,7 +69,7 @@ const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
   const dateLabel = 'Due Date:';
   const dateValue = doc.due_date || doc.expiry_date;
 
-  const currentStatus = PDF_STATUS_META[doc.status] || PDF_STATUS_META.draft;
+  const currentStatus = historical ? historicalPdfStatus('proforma', doc) : PDF_STATUS_META[doc.status] || PDF_STATUS_META.draft;
   const statusStyle = S[currentStatus.style];
 
   // Helper Component for Client Rows
@@ -93,11 +96,11 @@ const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
 
               <View style={S.metaRow}>
                 <Text style={[S.metaLabel]}>Quote Date:</Text>
-                <Text style={S.metaText}>{fmtDate(doc.issue_date)}</Text>
+                <Text style={S.metaText}>{date(doc.issue_date)}</Text>
               </View>
               <View style={[S.metaRow, { marginBottom: 10 }]}>
                 <Text style={[S.metaLabel]}>{dateLabel}</Text>
-                <Text style={S.metaText}>{fmtDate(dateValue)}</Text>
+                <Text style={S.metaText}>{date(dateValue)}</Text>
               </View>
 
               <View style={[S.pdfStBadge, statusStyle]}>
@@ -130,7 +133,7 @@ const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
               <BilledRow label="VAT #" value={doc.client?.tax_id} />
               <BilledRow label="TIN" value={doc.client?.tin} />
               <BilledRow label="Reference" value={docNumber} />
-              <BilledRow label="Expiry Date" value={fmtDate(doc.expiry_date)} />
+              <BilledRow label="Expiry Date" value={date(doc.expiry_date)} />
             </View>
           </View>
 
@@ -154,11 +157,11 @@ const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
                 <View wrap={false} key={i} style={i % 2 === 0 ? S.tableRow : S.tableRowAlt}>
                   <Text style={[S.tdTextLeft, S.colCode]}>{wrapPdfCode(item.product_sku)}</Text>
                   <Text style={[S.tdTextLeft, S.colDesc]}>{wrapPdfDescription(item.description)}</Text>
-                  <Text style={[S.tdText, S.colQty]}>{item.quantity}</Text>
-                  <Text style={[S.tdTextRight, S.colUnit]}>{formatWithDecimals(item.unit_price)}</Text>
-                  <Text style={[S.tdText, S.colPct]}>{discPct}</Text>
-                  <Text style={[S.tdTextRight, S.colDisc]}>{item.discount_amount > 0 ? formatWithDecimals(item.discount_amount) : '0.00'}</Text>
-                  <Text style={[S.tdTextRight, S.colTotal]}>{formatWithDecimals(item.line_total)}</Text>
+                  <Text style={[S.tdText, S.colQty]}>{historical ? historicalQuantity(item.quantity) : item.quantity}</Text>
+                  <Text style={[S.tdTextRight, S.colUnit]}>{money(item.unit_price)}</Text>
+                  <Text style={[S.tdText, S.colPct]}>{historical ? '—' : discPct}</Text>
+                  <Text style={[S.tdTextRight, S.colDisc]}>{historical ? '—' : item.discount_amount > 0 ? formatWithDecimals(item.discount_amount) : '0.00'}</Text>
+                  <Text style={[S.tdTextRight, S.colTotal]}>{money(item.line_total)}</Text>
                 </View>
               );
             })}
@@ -178,7 +181,7 @@ const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
           </View>
 
           {/* Keep the closing section together unless notes require pagination. */}
-          <View wrap={String(doc.notes || '').length + String(settings?.legal_footer || '').length > 400}>
+          <View wrap={historical || String(doc.notes || '').length + String(historical ? '' : settings?.legal_footer || '').length > 400}>
           <View wrap={false} style={S.bottomSection}>
             <View style={S.bankBox}>
               {bank && <>
@@ -202,23 +205,23 @@ const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
             <View style={S.totalsBox}>
               <View style={S.totalRow}>
                 <Text style={S.totalLabel}>Subtotal</Text>
-                <Text style={S.totalVal}>{formatWithDecimals(doc.subtotal)}</Text>
+                <Text style={S.totalVal}>{money(doc.subtotal)}</Text>
               </View>
 
               <View style={S.totalRow}>
                 <Text style={S.totalLabel}>Discount</Text>
-                <Text style={S.totalVal}>{doc.discount_amount > 0 ? `(${formatWithDecimals(doc.discount_amount)})` : '0.00'}</Text>
+                <Text style={S.totalVal}>{historical ? money(doc.discount_amount) : doc.discount_amount > 0 ? `(${formatWithDecimals(doc.discount_amount)})` : '0.00'}</Text>
               </View>
 
               {/* Net Total - Light Blue BG */}
               <View style={S.netTotalRow}>
                 <Text style={[S.totalLabel, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>Net Total</Text>
-                <Text style={[S.totalVal, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>{formatWithDecimals(doc.subtotal - doc.discount_amount)}</Text>
+                <Text style={[S.totalVal, { color: BLUE_DARK, fontFamily: 'Montserrat Semi Bold' }]}>{historical ? money(doc.taxable_amount) : formatWithDecimals(doc.subtotal - doc.discount_amount)}</Text>
               </View>
 
               <View style={S.totalRow}>
-                <Text style={S.totalLabel}>VAT (7.5%)</Text>
-                <Text style={S.totalVal}>{formatWithDecimals(doc.tax_amount)}</Text>
+                <Text style={S.totalLabel}>{historical ? 'VAT' : 'VAT (7.5%)'}</Text>
+                <Text style={S.totalVal}>{money(doc.tax_amount)}</Text>
               </View>
 
               {/* Grand Total - Dark Blue BG */}
@@ -230,15 +233,15 @@ const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
           </View>
 
           {/* Words and Notes */}
-          <View style={{ width: '50%' }}>
+          <View style={{ width: historical ? '100%' : '50%' }}>
             <Text style={[S.amtWordsTitle]}>Amount in words</Text>
             <Text style={S.amtWords}>{amountInWords(doc.total_amount)}</Text>
-            {doc.notes && <Text style={S.notesText}>{doc.notes}</Text>}
-            {settings?.legal_footer && <Text style={S.legalText}>{settings.legal_footer}</Text>}
+            {doc.notes && <Text style={historical ? [S.notesText, { color: TEXT_MAIN }] : S.notesText}>{doc.notes}</Text>}
+            {!historical && settings?.legal_footer && <Text style={S.legalText}>{settings.legal_footer}</Text>}
           </View>
 
           {/* Signatures */}
-          <View wrap={false} style={S.sigSection}>
+          {!historical && <View wrap={false} style={S.sigSection}>
             <View style={S.sigBox}>
               <Text style={S.sigLine}>{doc.created_by?.name || ''}</Text>
               <Text style={S.sigText}>Created By</Text>
@@ -251,13 +254,14 @@ const ProformaPDF = ({ quotation: doc, settings, docType = 'proforma' }) => {
               <Text style={S.sigLine}></Text>
               <Text style={S.sigText}>Received By</Text>
             </View>
-          </View>
+          </View>}
 
           </View>
         </View>
 
         {/* ── FIXED FOOTER (Repeats) ── */}
         <View fixed style={S.footerFixed}>
+          {historical && <Text style={S.footerText}>Historical copy - not a new issuance</Text>}
           <Text style={S.footerText}>{contactLine}</Text>
           {company.website && <Text style={S.footerText}>{company.website}</Text>}
           <Text style={S.pageNum} render={({ pageNumber, totalPages }) => (
