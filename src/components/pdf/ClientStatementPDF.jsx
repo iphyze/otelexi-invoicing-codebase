@@ -63,6 +63,8 @@ const ClientStatementPDF = ({ statement }) => {
   const period = statement.period || {};
   const summary = statement.summary || {};
   const ledger = statement.ledger || [];
+  const review = statement.historical_review;
+  const position = review ? 'Recorded ledger only' : positionLabel(summary.closing_balance);
   const currency = String(period.currency || 'NGN').toUpperCase();
 
   const rows = [
@@ -114,16 +116,16 @@ const ClientStatementPDF = ({ statement }) => {
             <View style={S.periodBlock}>
               <Text style={S.eyebrow}>STATEMENT PERIOD</Text>
               <Text style={S.periodText}>{fmtDate(period.from)} — {fmtDate(period.to)}</Text>
-              <Text style={S.periodMeta}>{currency}  •  {summary.transaction_count || 0} transaction{Number(summary.transaction_count || 0) === 1 ? '' : 's'}  •  {positionLabel(summary.closing_balance)}</Text>
+              <Text style={S.periodMeta}>{currency}  •  {summary.transaction_count || 0} transaction{Number(summary.transaction_count || 0) === 1 ? '' : 's'}  •  {position}</Text>
             </View>
           </View>
 
           <View style={S.summaryGrid}>
             {[
-              ['Opening Balance', summary.opening_balance, BLUE_DARK],
+              [review ? 'Recorded Opening' : 'Opening Balance', summary.opening_balance, BLUE_DARK],
               ['Total Debit', summary.total_debits, RED],
               ['Total Credit', summary.total_credits, GREEN],
-              ['Closing Balance', summary.closing_balance, BLUE],
+              [review ? 'Recorded Closing' : 'Closing Balance', summary.closing_balance, BLUE],
             ].map(([label, value, color]) => (
               <View key={label} style={S.summaryCard}>
                 <Text style={S.summaryLabel}>{label}</Text>
@@ -162,13 +164,20 @@ const ClientStatementPDF = ({ statement }) => {
           <View wrap={false} style={S.closingBox}>
             <View>
               <Text style={S.closingLabel}>CLOSING POSITION</Text>
-              <Text style={S.closingPosition}>{positionLabel(summary.closing_balance)}</Text>
+              <Text style={S.closingPosition}>{position}</Text>
             </View>
             <View style={S.closingAmountWrap}>
-              <Text style={S.closingLabel}>CLOSING BALANCE</Text>
+              <Text style={S.closingLabel}>{review ? 'RECORDED CLOSING' : 'CLOSING BALANCE'}</Text>
               <Text style={S.closingAmount}>{currency} {fmtAmount(summary.closing_balance)}</Text>
             </View>
           </View>
+          {review && (
+            <View wrap={false} style={S.verificationNote}>
+              <Text>Recorded ledger only. Balances are not certified client debt.</Text>
+              <Text>Opening awaiting verification: {currency} {fmtAmount(review.opening_pending_verification)} | Closing awaiting verification: {currency} {fmtAmount(review.closing_pending_verification)} | Historical invoices with unverified payment evidence: {review.unverified_invoice_count}</Text>
+              <Text>Based on current evidence classifications and payments recorded by the selected cutoff dates. Missing receipts or opening history may change these amounts.</Text>
+            </View>
+          )}
         </View>
 
         <View fixed style={S.footer}>
@@ -231,6 +240,7 @@ const S = StyleSheet.create({
   closingPosition: { marginTop: 3, color: BLUE_DARK, fontSize: 8.4, fontWeight: 700 },
   closingAmountWrap: { alignItems: 'flex-end' },
   closingAmount: { marginTop: 3, color: BLUE_DARK, fontSize: 11, fontWeight: 700 },
+  verificationNote: { marginTop: 9, fontSize: 6.8, lineHeight: 1.45, color: MUTED },
   footer: { position: 'absolute', bottom: 16, left: 24, right: 24, borderTopWidth: 1, borderTopColor: BORDER, paddingTop: 6, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   footerText: { width: '82%', color: MUTED, fontSize: 5.9 },
   pageNumber: { color: MUTED, fontSize: 6.2, fontWeight: 600 },

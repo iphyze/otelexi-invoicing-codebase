@@ -207,7 +207,6 @@ const ClientStatement = () => {
 
 
   const exportExcel = async () => {
-    if (historicalReview) return;
     if (!statement?.client?.id || !statement?.period) {
       showToast('Generate the client statement before exporting.', 'warning');
       return;
@@ -220,6 +219,7 @@ const ClientStatement = () => {
         from: statement.period.from,
         to: statement.period.to,
         currency: statement.period.currency || currency,
+        ...(statement.statement_version ? { statement_version: statement.statement_version } : {}),
       });
 
       const blob = response.data instanceof Blob
@@ -246,7 +246,11 @@ const ClientStatement = () => {
       window.URL.revokeObjectURL(url);
       showToast('Client statement Excel file downloaded.', 'success');
     } catch (err) {
-      showToast(err.message || err.response?.data?.message || 'Failed to download the Excel statement.', 'error');
+      if (err.response?.status === 409) {
+        showToast('The statement has changed. Generate it again before downloading Excel.', 'warning');
+      } else {
+        showToast(err.message || err.response?.data?.message || 'Failed to download the Excel statement.', 'error');
+      }
     } finally {
       setExportingExcel(false);
     }
@@ -254,7 +258,6 @@ const ClientStatement = () => {
 
 
   const exportPdf = async () => {
-    if (historicalReview) return;
     if (!statement?.client?.id || !statement?.period) {
       showToast('Generate the client statement before exporting.', 'warning');
       return;
@@ -371,8 +374,7 @@ const ClientStatement = () => {
           <PermissionGate permission="report_client_statement.export"><button
             className="rpt-export-btn"
             onClick={exportExcel}
-            disabled={!statement || loading || exportingExcel || !!historicalReview}
-            title={historicalReview ? 'Export unavailable for recorded-ledger statements.' : undefined}
+            disabled={!statement || loading || exportingExcel}
             type="button"
           >
             {exportingExcel
@@ -383,8 +385,7 @@ const ClientStatement = () => {
           <PermissionGate permission="report_client_statement.export"><button
             className="rpt-export-btn rpt-export-pdf-btn"
             onClick={exportPdf}
-            disabled={!statement || loading || exportingPdf || !!historicalReview}
-            title={historicalReview ? 'Export unavailable for recorded-ledger statements.' : undefined}
+            disabled={!statement || loading || exportingPdf}
             type="button"
           >
             {exportingPdf
