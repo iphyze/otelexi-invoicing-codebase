@@ -10,6 +10,7 @@ import MailProviderSelect from '../mail/MailProviderSelect';
 import './SendToClientModal.css';
 
 const ICON = {
+  sample_note: 'fa-box-open',
   invoice: 'fa-file-invoice',
   quotation: 'fa-file-pen',
   proforma: 'fa-file-circle-check',
@@ -19,6 +20,7 @@ const ICON = {
 };
 
 const LABEL = {
+  sample_note: 'Sample Note',
   invoice: 'Invoice',
   quotation: 'Quotation',
   proforma: 'Proforma Invoice',

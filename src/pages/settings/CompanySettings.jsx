@@ -1,3 +1,4 @@
+import {SampleSettings} from '../samples/SampleManagement';
 import AdditionalBankAccounts from './AdditionalBankAccounts';
 import PermissionGate from '../../components/PermissionGate';
 import { usePermissions } from '../../permissions/usePermissions';
@@ -144,6 +145,7 @@ const CompanySettings = () => {
     { key: 'company', label: 'Company', icon: 'fa-building' },
     { key: 'bank', label: 'Bank Details', icon: 'fa-building-columns' },
     { key: 'legal', label: 'Legal & Branding', icon: 'fa-scale-balanced' },
+    { key: 'samples', label: 'Samples', icon: 'fa-box-open' },
   ];
 
   if (loading || !form) {
@@ -195,9 +197,10 @@ const CompanySettings = () => {
           ))}
         </div>
 
-        <div className="set-layout">
+        <div className="set-layout" style={activeTab==='samples'?{gridTemplateColumns:'minmax(0, 1fr)'}:undefined}>
           <div className="set-main">
 
+            {activeTab === 'samples' && <SampleSettings/>}
             {/* ── Company Tab ── */}
             {activeTab === 'company' && (
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
@@ -355,7 +358,7 @@ const CompanySettings = () => {
           </div>
 
           {/* Sidebar */}
-          <div className="set-sidebar">
+          <div className="set-sidebar" hidden={activeTab === 'samples'}>
             <div className={`set-save-card theme-${theme}`}>
               <h4 className="set-save-title"><i className="fas fa-floppy-disk" /> Save Changes</h4>
               <p className="set-save-note">Changes are applied immediately to all new documents.</p>

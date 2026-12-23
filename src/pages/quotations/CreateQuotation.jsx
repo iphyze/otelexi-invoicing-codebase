@@ -1,3 +1,4 @@
+import DocumentOptions, {useDocumentOptions} from '../../components/numbering/DocumentOptions';
 import DocumentNumberField, { useDocumentNumberField } from '../../components/numbering/DocumentNumberField';
 import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
@@ -63,6 +64,7 @@ const CreateQuotation = () => {
 
   const [items, setItems] = useState([{ ...EMPTY_ITEM }]);
   const numbering = useDocumentNumberField('quotation', form.client_id, form.issue_date);
+  const documentOptions = useDocumentOptions(numbering.value, null, String(form.client_id));
 
   // Load clients for the dropdown
   useEffect(() => {
@@ -97,7 +99,7 @@ const CreateQuotation = () => {
 
   const handleSave = async (andSend = false) => {
     if (saving) return;
-    if (numbering.blocked) { showToast(numbering.blockMessage || 'Check the document number before saving.', 'error'); return; }
+    if ((numbering.blocked || !!documentOptions.error)) { showToast(documentOptions.error || numbering.blockMessage || 'Check the document number before saving.', 'error'); return; }
     const errs = validate(form, items);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
 
@@ -105,6 +107,7 @@ const CreateQuotation = () => {
     try {
       const payload = {
         ...numbering.payload,
+        ...documentOptions.payload,
         client_id:      Number(form.client_id),
         issue_date:     form.issue_date,
         currency:       form.currency,
@@ -228,6 +231,7 @@ const CreateQuotation = () => {
               </div>
 
               <DocumentNumberField field={numbering} saving={saving} type="quotation" />
+              <DocumentOptions options={documentOptions} saving={saving} type="quotation" />
 
               {/* Currency + Exchange Rate */}
               <div className="qf-grid-2 qf-currency-row">
@@ -330,11 +334,11 @@ const CreateQuotation = () => {
               </div>
 
               <div className="qf-actions">
-                {numbering.blocked && <p className="dn-number-submit-warning" role="status">{numbering.blockMessage}</p>}
+                {(numbering.blocked || !!documentOptions.error) && <p className="dn-number-submit-warning" role="status">{documentOptions.error || numbering.blockMessage}</p>}
                 <button
                   className="qf-save-btn draft"
                   onClick={() => handleSave(false)}
-                  disabled={saving || numbering.blocked}
+                  disabled={saving || (numbering.blocked || !!documentOptions.error)}
                   type="button"
                 >
                   {saving ? <><span className="qf-spinner" /> Saving...</> : <><i className="fas fa-floppy-disk" /> Save as Draft</>}

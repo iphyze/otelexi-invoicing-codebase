@@ -3,7 +3,7 @@ import api from './api';
 
 const quotationService = {
   // ── List / Single ─────────────────────────────────────────────
-  getQuotations:    (params)      => api.get('/quotations', { params }),
+  getQuotations:    (params)      => api.get('/quotations', { params, skipServerErrorRetry: true }),
   getSingleQuotation: (id)        => api.get(`/quotations/${id}`),
   searchQuotations: (search)      => api.get('/quotations/search', { params: { search } }),
 

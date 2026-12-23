@@ -32,7 +32,7 @@ const STATUS_META = {
 
 const quotationConversionMessage = (status, target) => {
   const targetLabel = target === 'proforma' ? 'a proforma invoice' : 'a final invoice';
-  const invoiceNote = target === 'invoice' ? ' Stock will be deducted when the invoice is finalized.' : '';
+  const invoiceNote = target === 'invoice' ? ' Stock will be handled according to the inventory preference when the invoice is finalized.' : '';
 
   if (status === 'draft') {
     return `This quotation is still in Draft and has not been emailed or accepted. You can still convert it to ${targetLabel}. No email will be sent. The quotation will be marked as converted.${invoiceNote}`;
@@ -398,7 +398,7 @@ const Quotations = () => {
                       <td>
                         <div className="qt-num-cell">
                           <button className="qt-num-link" onClick={() => navigate(`/quotations/${q.id}`)} type="button">
-                            {q.quotation_number}
+                            {q.quotation_number}{q.external_document_number && q.external_document_number !== q.quotation_number && <small style={{display:"block",fontWeight:"normal"}}>Ext: {q.external_document_number}</small>}
                           </button>
                           <span className="qt-items-count">{q.item_count} item{q.item_count !== 1 ? 's' : ''}</span>
                         </div>

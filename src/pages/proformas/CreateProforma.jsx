@@ -1,3 +1,4 @@
+import DocumentOptions, {useDocumentOptions} from '../../components/numbering/DocumentOptions';
 import DocumentNumberField, { useDocumentNumberField } from '../../components/numbering/DocumentNumberField';
 import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
@@ -58,6 +59,7 @@ const CreateProforma = () => {
   });
   const [items, setItems] = useState([{ ...EMPTY_ITEM }]);
   const numbering = useDocumentNumberField('proforma', form.client_id, form.issue_date);
+  const documentOptions = useDocumentOptions(numbering.value, null, String(form.client_id));
 
   useEffect(() => {
     document.title = 'Otelex | New Proforma';
@@ -87,13 +89,14 @@ const CreateProforma = () => {
 
   const handleSave = async () => {
     if (saving) return;
-    if (numbering.blocked) { showToast(numbering.blockMessage || 'Check the document number before saving.', 'error'); return; }
+    if ((numbering.blocked || !!documentOptions.error)) { showToast(documentOptions.error || numbering.blockMessage || 'Check the document number before saving.', 'error'); return; }
     const errs = validate(form, items);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
     setSaving(true);
     try {
       const payload = {
         ...numbering.payload,
+        ...documentOptions.payload,
         client_id:      Number(form.client_id),
         issue_date:     form.issue_date,
         currency:       form.currency,
@@ -201,6 +204,7 @@ const CreateProforma = () => {
               </div>
 
               <DocumentNumberField field={numbering} saving={saving} type="proforma" />
+              <DocumentOptions options={documentOptions} saving={saving} type="proforma" />
 
               {/* Currency */}
               <div className="qf-grid-2 qf-currency-row">
@@ -279,8 +283,8 @@ const CreateProforma = () => {
                 <div className="qf-info-chip"><i className="fas fa-list-ol" /><span>{items.length} item{items.length !== 1 ? 's' : ''}</span></div>
               </div>
               <div className="qf-actions">
-                {numbering.blocked && <p className="dn-number-submit-warning" role="status">{numbering.blockMessage}</p>}
-                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || numbering.blocked} type="button">
+                {(numbering.blocked || !!documentOptions.error) && <p className="dn-number-submit-warning" role="status">{documentOptions.error || numbering.blockMessage}</p>}
+                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || (numbering.blocked || !!documentOptions.error)} type="button">
                   {saving ? <><span className="qf-spinner" /> Saving...</> : <><i className="fas fa-floppy-disk" /> Save as Draft</>}
                 </button>
               </div>

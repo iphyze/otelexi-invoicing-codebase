@@ -50,7 +50,7 @@ const CreditNotePDF = ({ creditNote, settings }) => {
           </View>
           <View style={styles.card}>
             <Text style={styles.section}>DOCUMENT INFORMATION</Text>
-            <View style={styles.row}><Text style={styles.key}>Invoice:</Text><Text style={styles.value}>{invoice.invoice_number || '—'}</Text></View>
+            <View style={styles.row}><Text style={styles.key}>Invoice:</Text><Text style={styles.value}>{invoice.customer_document_number || invoice.invoice_number || '—'}</Text></View>
             <View style={styles.row}><Text style={styles.key}>Invoice Date:</Text><Text style={styles.value}>{fmtDate(invoice.issue_date)}</Text></View>
             <View style={styles.row}><Text style={styles.key}>Stock Restored:</Text><Text style={styles.value}>{creditNote.restore_stock ? 'Yes' : 'No'}</Text></View>
           </View>

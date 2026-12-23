@@ -126,6 +126,8 @@ const SalesSummary = () => {
           links={[{ label: 'Dashboard', to: '/' }, { label: 'Reports', to: '/reports/sales' }, { label: 'Monthly Sales', active: true }]} />
 
         {/* Filters */}
+        <div className="rpt-historical-scope" role="note">Operational report: excludes imported historical records. Refer to the historical invoice register, outstanding and VAT reports for reconciliation information.</div>
+        {Number(data?.historical_reconciliation?.total_count || 0) > 0 && <div className="rpt-historical-scope" role="status">Imported invoice face value in period: {Number(data.historical_reconciliation.period_face_value).toLocaleString('en-NG',{style:'currency',currency:data.period.currency})}; recorded receipts in period: {Number(data.historical_reconciliation.period_receipts).toLocaleString('en-NG',{style:'currency',currency:data.period.currency})}. See Outstanding and VAT reports for source-aware balances and tax.</div>}
         <div className={`rpt-filter-bar theme-${theme}`}>
           <div className="rpt-filter-group">
             <label className="rpt-filter-label">From</label>

@@ -69,7 +69,7 @@ const PreviewProformaPDF = ({ doc }) => {
   const docTitle = 'PROFORMA INVOICE #';
 
   // Set Document Number
-  const docNumber = proforma_number;
+  const docNumber = doc.customer_document_number || (proforma_number);
 
   // Set Date Label & Value
   const dateLabel = 'Due Date:';
@@ -173,7 +173,7 @@ const PreviewProformaPDF = ({ doc }) => {
           </div>
           <div className='pdf-flex-wrap-two'>
             <p className='pdf-flex-title-two'>Reference:</p>
-            <p className='pdf-flex-text-two'>{quotation_number}</p>
+            <p className='pdf-flex-text-two'>{doc.source_quotation_customer_number || quotation_number || docNumber}</p>
           </div>
           <div className='pdf-flex-wrap-two'>
             <p className='pdf-flex-title-two'>Expiry Date:</p>

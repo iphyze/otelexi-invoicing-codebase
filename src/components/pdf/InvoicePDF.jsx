@@ -70,7 +70,7 @@ const InvoicePDF = ({ invoice: inv, settings }) => {
             </View>
             <View style={S.headerRowText}>
               <Text style={S.docTitle}>SALES INVOICE #</Text>
-              <Text style={S.invNumber}>{inv.invoice_number}</Text>
+              <Text style={S.invNumber}>{inv.customer_document_number || inv.invoice_number}</Text>
 
               <View style={S.metaRow}>
                 <Text style={[S.metaLabel]}>Invoice Date:</Text>

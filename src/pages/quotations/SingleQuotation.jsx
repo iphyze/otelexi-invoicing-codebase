@@ -1,3 +1,4 @@
+import HistoricalDetails, { historicalHeaderValue, historicalLineValue } from '../../components/numbering/HistoricalDetails';
 import ChangeDocumentNumber from '../../components/numbering/ChangeDocumentNumber';
 import ConversionConfirmModal from '../../components/numbering/ConversionConfirmModal';
 import ReturnToDraft from '../../components/documents/ReturnToDraft';
@@ -28,7 +29,7 @@ import Skeleton from '../../components/Sekeleton';
 
 const quotationConversionMessage = (status, target) => {
   const targetLabel = target === 'proforma' ? 'a proforma invoice' : 'a final invoice';
-  const invoiceNote = target === 'invoice' ? ' Stock will be deducted when the invoice is finalized.' : '';
+  const invoiceNote = target === 'invoice' ? ' Stock will be handled according to the inventory preference when the invoice is finalized.' : '';
 
   if (status === 'draft') {
     return `This quotation is still in Draft and has not been emailed or accepted. You can still convert it to ${targetLabel}. No email will be sent. The quotation will be marked as converted.${invoiceNote}`;
@@ -194,7 +195,7 @@ const SingleQuotation = () => {
                 <div className="sq-hero-left">
                   <div className="sq-hero-icon"><i className="fas fa-file-pen" /></div>
                   <div className="sq-hero-text">
-                    <h1 className="sq-hero-num">{q.quotation_number}</h1>
+                    <h1 className="sq-hero-num">{q.quotation_number}</h1>{q.external_document_number && q.external_document_number !== q.quotation_number && <small style={{display:"block"}}>External: {q.external_document_number} · Customer: {q.customer_document_number}</small>}
                     <div className="sq-hero-meta">
                       <span className={`sq-status-badge ${statusMeta.cls}`}>
                         <i className={`fas ${statusMeta.icon}`} /> {statusMeta.label}
@@ -210,52 +211,53 @@ const SingleQuotation = () => {
 
                 {/* Action buttons */}
                 <div className="sq-hero-actions">
+                  <HistoricalDetails kind="quotation" document={q} className="sq-act-btn primary" onSaved={()=>setRetryCount(c=>c+1)} />
                   <ChangeDocumentNumber kind="quotation" document={q} className="sq-act-btn" onSaved={()=>setRetryCount(c=>c+1)} />
-                  <ReturnToDraft kind="quotation" document={q} className="sq-act-btn" />
+                  {!q.historical_details && <ReturnToDraft kind="quotation" document={q} className="sq-act-btn" />}
 
                 {/* ── PDF Download — always visible when quotation is loaded ── */}
                   {/* <PDFDownloadButton type="quotation" doc={q} label="Download PDF"/> */}
                 
-                <PermissionGate permission="quotations.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/quotations/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>
+                {<PermissionGate permission="quotations.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/quotations/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>}
                 <PDFDownloadButton type="quotation" doc={q} label="Print" printMode />
 
                   {q.status === 'draft' && isMine && (
                     <>
-                      <PermissionGate permission="quotations.update"><button className="sq-act-btn primary" onClick={() => navigate(`/quotations/${id}/edit`)} type="button">
+                      {!q.historical_details && <PermissionGate permission="quotations.update"><button className="sq-act-btn primary" onClick={() => navigate(`/quotations/${id}/edit`)} type="button">
                         <i className="fas fa-pen" /> Edit
-                      </button></PermissionGate>
-                      <PermissionGate permission="quotations.send"><button className="sq-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
+                      </button></PermissionGate>}
+                      {!q.historical_details && <PermissionGate permission="quotations.send"><button className="sq-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
                         <i className="fas fa-paper-plane" /> Email PDF
-                      </button></PermissionGate>
+                      </button></PermissionGate>}
                     </>
                   )}
                   {['sent', 'accepted'].includes(q.status) && isMine && (
-                    <PermissionGate permission="quotations.send"><button className="sq-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
+                    !q.historical_details && <PermissionGate permission="quotations.send"><button className="sq-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
                       <i className="fas fa-envelope" /> Email PDF
                     </button></PermissionGate>
                   )}
                   {q.status === 'sent' && !q.is_expired && isMine && (
                     <>
-                      <PermissionGate permission="quotations.accept"><button className="sq-act-btn accept" onClick={() => setConfirm({ open: true, type: 'accept' })} type="button">
+                      {!q.historical_details && <PermissionGate permission="quotations.accept"><button className="sq-act-btn accept" onClick={() => setConfirm({ open: true, type: 'accept' })} type="button">
                         <i className="fas fa-circle-check" /> Accept
-                      </button></PermissionGate>
-                      <PermissionGate permission="quotations.reject"><button className="sq-act-btn reject" onClick={() => setRejectOpen(true)} type="button">
+                      </button></PermissionGate>}
+                      {!q.historical_details && <PermissionGate permission="quotations.reject"><button className="sq-act-btn reject" onClick={() => setRejectOpen(true)} type="button">
                         <i className="fas fa-circle-xmark" /> Reject
-                      </button></PermissionGate>
+                      </button></PermissionGate>}
                     </>
                   )}
                   {!q.is_expired && ['draft', 'sent', 'accepted'].includes(q.status) && isMine && (
                     <>
-                      <PermissionGate permission="quotations.convert_proforma"><button className="sq-act-btn proforma" onClick={() => setConfirm({ open: true, type: 'convert-proforma' })} type="button">
+                      {!q.historical_details && <PermissionGate permission="quotations.convert_proforma"><button className="sq-act-btn proforma" onClick={() => setConfirm({ open: true, type: 'convert-proforma' })} type="button">
                         <i className="fas fa-file-circle-check" /> To Proforma
-                      </button></PermissionGate>
-                      <PermissionGate permission="quotations.convert_invoice"><button className="sq-act-btn invoice" onClick={() => setConfirm({ open: true, type: 'convert-invoice' })} type="button">
+                      </button></PermissionGate>}
+                      {!q.historical_details && <PermissionGate permission="quotations.convert_invoice"><button className="sq-act-btn invoice" onClick={() => setConfirm({ open: true, type: 'convert-invoice' })} type="button">
                         <i className="fas fa-file-invoice" /> To Invoice
-                      </button></PermissionGate>
+                      </button></PermissionGate>}
                     </>
                   )}
                   
-                  {isMine && (<PermissionGate permission="quotations.delete"><button className="sq-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete and roll back">
+                  {isMine && (!q.historical_details && <PermissionGate permission="quotations.delete"><button className="sq-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete and roll back">
                       <i className="fas fa-trash" />
                     </button></PermissionGate>)}
                 </div>
@@ -302,7 +304,7 @@ const SingleQuotation = () => {
                       { icon: 'fa-phone',           label: 'Phone',    value: q.client?.phone },
                       { icon: 'fa-location-dot',    label: 'Location', value: [q.client?.city, q.client?.state, q.client?.country].filter(Boolean).join(', ') },
                       { icon: 'fa-calendar-plus',   label: 'Issued',   value: new Date(q.issue_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) },
-                      { icon: 'fa-calendar-xmark',  label: 'Expires',  value: new Date(q.expiry_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) },
+                      { icon: 'fa-calendar-xmark',  label: 'Expires',  value: (historicalHeaderValue(q,'due_or_expiry_date',q.expiry_date)===null ? 'Not established' : new Date(q.expiry_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) },
                     ].map((row) => row.value ? (
                       <div key={row.label} className="sq-info-row">
                         <div className="sq-info-icon"><i className={`fas ${row.icon}`} /></div>
@@ -326,7 +328,7 @@ const SingleQuotation = () => {
                   <div className="sq-totals">
                     <div className="sq-total-row">
                       <span>Subtotal</span>
-                      <span>{formatCurrencyDecimals(q.subtotal, q.currency)}</span>
+                      <span>{(historicalHeaderValue(q,'subtotal',q.subtotal)===null ? 'Not established' : formatCurrencyDecimals(q.subtotal, q.currency))}</span>
                     </div>
                     {q.discount_amount > 0 && (
                       <div className="sq-total-row sq-disc-row">
@@ -339,11 +341,11 @@ const SingleQuotation = () => {
                     )}
                     <div className="sq-total-row">
                       <span>Taxable Amount</span>
-                      <span>{formatCurrencyDecimals(q.taxable_amount, q.currency)}</span>
+                      <span>{(historicalHeaderValue(q,'taxable_amount',q.taxable_amount)===null ? 'Not established' : formatCurrencyDecimals(q.taxable_amount, q.currency))}</span>
                     </div>
                     <div className="sq-total-row">
                       <span>VAT</span>
-                      <span>{formatCurrencyDecimals(q.tax_amount, q.currency)}</span>
+                      <span>{(historicalHeaderValue(q,'tax_amount',q.tax_amount)===null ? 'Not established' : formatCurrencyDecimals(q.tax_amount, q.currency))}</span>
                     </div>
                     <div className="sq-total-divider" />
                     <div className="sq-total-row sq-total-grand">
@@ -405,8 +407,9 @@ const SingleQuotation = () => {
                           <td className="sq-item-num">{i + 1}</td>
                           <td>
                             <p className="sq-item-desc">{item.description}</p>
-                            {item.product_sku && (
-                              <p className="sq-item-sku">SKU: {item.product_sku}</p>
+                          {q.historical_details && historicalLineValue(q,item,'size',null) && <p className="sq-item-sku">Size: {historicalLineValue(q,item,'size',null)}</p>}
+                            {(q.historical_details ? historicalLineValue(q,item,'sku',null) : item.product_sku) && (
+                              <p className="sq-item-sku">SKU: {q.historical_details ? historicalLineValue(q,item,'sku',null) : item.product_sku}</p>
                             )}
                           </td>
                           <td className="sq-num-col">{item.quantity}</td>
@@ -416,8 +419,8 @@ const SingleQuotation = () => {
                               ? `-${formatCurrencyDecimals(item.discount_amount, q.currency)}`
                               : '—'}
                           </td>
-                          <td className="sq-num-col">{item.tax_rate}%</td>
-                          <td className="sq-num-col">{formatCurrencyDecimals(item.tax_amount, q.currency)}</td>
+                          <td className="sq-num-col">{historicalLineValue(q,item,'tax_rate',item.tax_rate)===null ? 'Not established' : `${item.tax_rate}%`}</td>
+                          <td className="sq-num-col">{historicalLineValue(q,item,'tax_amount',item.tax_amount)===null ? 'Not established' : formatCurrencyDecimals(item.tax_amount, q.currency)}</td>
                           <td className="sq-num-col sq-line-total">{formatCurrencyDecimals(item.line_total, q.currency)}</td>
                         </tr>
                       ))}
@@ -466,7 +469,7 @@ const SingleQuotation = () => {
         onClose={() => setSendModalOpen(false)}
         onSent={() => setRetryCount((count) => count + 1)}
         documentType="quotation"
-        documentNumber={q?.quotation_number}
+        documentNumber={q?.customer_document_number || q?.quotation_number}
         documentId={q?.id}
         documentData={q}
         clientName={q?.client?.company_name}

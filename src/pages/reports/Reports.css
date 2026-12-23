@@ -703,3 +703,5 @@
   .rpt-statement-table-head { padding: 17px 16px 13px; }
   .rpt-statement-table-head { flex-direction: column; }
 }
+
+.rpt-historical-scope { margin: 0 0 12px; padding: 10px 12px; border: 1px solid currentColor; border-radius: 8px; font-size: 0.85rem; opacity: .85; }

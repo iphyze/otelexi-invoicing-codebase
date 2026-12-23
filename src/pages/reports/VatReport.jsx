@@ -49,7 +49,7 @@ const VatReport = () => {
 
   const s = data?.summary;
   const kpis = s ? [
-    { label: 'Total VAT Collected',   value: fmtN(s.total_vat_collected, sym),   icon: 'fa-percent',   color: '#1a56db' },
+    { label: 'Operational invoice VAT',   value: fmtN(s.total_vat_collected, sym),   icon: 'fa-percent',   color: '#1a56db' },
     { label: 'Taxable Sales',         value: fmtN(s.taxable_net_sales, sym),      icon: 'fa-receipt',   color: '#10b981' },
     { label: 'Exempt Sales',          value: fmtN(s.exempt_net_sales, sym),       icon: 'fa-ban',       color: '#64748b' },
     { label: 'Taxable %',             value: `${s.taxable_percentage}%`,           icon: 'fa-chart-pie', color: '#f59e0b' },
@@ -100,6 +100,7 @@ const VatReport = () => {
 
         {data && (
           <>
+            {data.historical_source?.count > 0 && <div className={`rpt-card theme-${theme}`} role="note"><h4 className="rpt-card-title">Historical source VAT — separate from operational totals</h4><p>{data.historical_source.count} imported invoices · Face value {fmtN(data.historical_source.face_value, sym)} · Known printed header VAT {fmtN(data.historical_source.known_header_vat, sym)}.</p><p>{data.historical_source.unknown_header_vat_count} with unknown header VAT; {data.historical_source.incomplete_line_vat_count} with incomplete line VAT. Historical invoices are excluded from the operational rate breakdown and trend; unknown VAT is not zero or exempt. Printed VAT is not evidence of VAT collected.</p></div>}
             <div className="rpt-kpi-grid">
               {kpis.map((k, i) => (
                 <motion.div key={k.label} className={`rpt-kpi-card theme-${theme}`}
@@ -125,7 +126,7 @@ const VatReport = () => {
                         <th>Type</th>
                         <th className="rpt-num">Invoices</th>
                         <th className="rpt-num">Net Sales</th>
-                        <th className="rpt-num">VAT Collected</th>
+                        <th className="rpt-num">Invoice VAT</th>
                         <th className="rpt-num">Units</th>
                       </tr>
                     </thead>
@@ -161,7 +162,7 @@ const VatReport = () => {
                         <th>Month</th>
                         <th className="rpt-num">Invoices</th>
                         <th className="rpt-num">Taxable Amount</th>
-                        <th className="rpt-num">VAT Collected</th>
+                        <th className="rpt-num">Invoice VAT</th>
                       </tr>
                     </thead>
                     <tbody>

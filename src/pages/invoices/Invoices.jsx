@@ -147,7 +147,7 @@ const Invoices = () => {
           break;
         case 'finalize':
           await finalizeInvoice(confirm.id);
-          showToast('Invoice finalized. Stock deducted and status set to Pending.', 'success');
+          showToast('Invoice finalized and inventory processed according to the selected handling.', 'success');
           break;
         case 'document-maintenance': {
           const response = await automationService.runDocumentMaintenance();
@@ -173,7 +173,7 @@ const Invoices = () => {
   };
 
 
-  const allIds = invoices.map((inv) => inv.id);
+  const allIds = invoices.filter(inv=>!inv.sample_linked||inv.status==='draft').map(inv=>inv.id);
   const totalPages = meta?.total_pages || 1;
   const currentPage = filters.page;
 
@@ -185,7 +185,7 @@ const Invoices = () => {
 
   const confirmConfig = {
     delete:       { title: 'Delete Invoice(s)',   msg: `Permanently delete ${confirm.ids?.length} selected document(s), including any converted descendants, payments, receipts, credit notes, refunds, delivery notes and links? Stock and source status will be rolled back. This does not refund money, recall emails or retrieve delivered goods. Confirm only after reconciling external activity. This cannot be undone.`,  btn: 'Delete & Roll Back',  variant: 'danger' },
-    finalize:     { title: 'Finalize Invoice',    msg: 'This will check stock availability and finalize the invoice. You can email the PDF from the invoice details page afterwards. Admin-only action.',  btn: 'Finalize Invoice',  variant: 'primary' },
+    finalize:     { title: 'Finalize Invoice',    msg: 'Finalize the invoice using its selected inventory preference. You can email the PDF from the invoice details page afterwards.',  btn: 'Finalize Invoice',  variant: 'primary' },
     'document-maintenance': { title: 'Run Document Checks', msg: 'Mark past-due invoices as overdue, expire sent quotations/proformas and send reminders currently due?', btn: 'Run Checks', variant: 'warning' },
   };
 
@@ -331,7 +331,7 @@ const Invoices = () => {
                   invoices.map((inv) => (
                     <tr key={inv.id} className={`invt-row ${selectedIds.includes(inv.id) ? 'is-selected' : ''} ${inv.is_overdue ? 'is-overdue' : ''}`}>
                       <td>
-                        {canDeleteInvoice && (
+                        {canDeleteInvoice && (!inv.sample_linked||inv.status==='draft') && (
                           <label className="invt-check-label">
                             <input type="checkbox" className="invt-check-input"
                               checked={selectedIds.includes(inv.id)} onChange={() => toggleSelect(inv.id)} />
@@ -342,14 +342,14 @@ const Invoices = () => {
                       <td>
                         <div className="invt-num-cell">
                           <button className="invt-num-link" onClick={() => navigate(`/invoices/${inv.id}`)} type="button">
-                            {inv.invoice_number}
+                            {inv.invoice_number}{inv.external_document_number && inv.external_document_number !== inv.invoice_number && <small style={{display:"block",fontWeight:"normal"}}>Ext: {inv.external_document_number}</small>}
                           </button>
                           <div className="invt-num-meta">
                             <span className="invt-items-count">{inv.item_count} item{inv.item_count !== 1 ? 's' : ''}</span>
                             {inv.payment_count > 0 && (
                               <span className="invt-pay-count"><i className="fas fa-money-bill" /> {inv.payment_count} payment{inv.payment_count !== 1 ? 's' : ''}</span>
                             )}
-                            {inv.stock_deducted && <span className="invt-stock-tag"><i className="fas fa-box" /> Stock deducted</span>}
+                            {inv.deduct_stock === false && <span className="invt-stock-tag">{inv.status==='draft'?'No stock deduction selected':'Stock deduction skipped'}</span>}{inv.sample_linked&&<span className="invt-stock-tag">Sample linked</span>}{inv.stock_deducted && !inv.sample_linked && <span className="invt-stock-tag"><i className="fas fa-box" /> Stock deducted</span>}
                           </div>
                         </div>
                       </td>
@@ -357,8 +357,8 @@ const Invoices = () => {
                       <td><span className="invt-date">{new Date(inv.issue_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></td>
                       <td>
                         <div className="invt-due-cell">
-                          <span className={`invt-date ${inv.is_overdue || inv.status === 'overdue' ? 'invt-date-overdue' : ''}`}>
-                            {new Date(inv.due_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          <span className={`invt-date ${inv.due_date && (inv.is_overdue || inv.status === 'overdue') ? 'invt-date-overdue' : ''}`}>
+                            {inv.due_date ? new Date(inv.due_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not established'}
                           </span>
                           {(inv.is_overdue || inv.status === 'overdue') && inv.days_overdue > 0 && (
                             <span className="invt-days-overdue">{inv.days_overdue}d overdue</span>
@@ -376,16 +376,16 @@ const Invoices = () => {
                           {fmt(inv.balance_due, inv.currency)}
                         </span>
                       </td>
-                      <td><StatusBadge status={inv.status} /></td>
+                      <td>{inv.historical_payment_evidence==='Payment unverified' ? <span className="invt-stock-tag">Payment unverified</span> : <StatusBadge status={inv.status} />}</td>
                       <td>
                         <div className="invt-row-actions">
-                          <ReturnToDraft kind="invoice" document={inv} className="invt-action-btn" compact />
+                          {!inv.sample_linked&&<ReturnToDraft kind="invoice" document={inv} className="invt-action-btn" compact />}
                           <button className="invt-action-btn view" title="View" onClick={() => navigate(`/invoices/${inv.id}`)}>
                             <i className="fas fa-eye" />
                           </button>
-                          <PermissionGate permission="invoices.delete"><button className="invt-action-btn delete" title="Delete" onClick={() => setConfirm({ open: true, type: 'delete', ids: [inv.id] })}>
+                          {(!inv.sample_linked||inv.status==='draft')&&<PermissionGate permission="invoices.delete"><button className="invt-action-btn delete" title="Delete" onClick={() => setConfirm({ open: true, type: 'delete', ids: [inv.id] })}>
                                       <i className="fas fa-trash" />
-                                    </button></PermissionGate>
+                                    </button></PermissionGate>}
                           {inv.status === 'draft' && (
                             <>
                               <PermissionGate permission="invoices.update"><button className="invt-action-btn edit" title="Edit" onClick={() => navigate(`/invoices/${inv.id}/edit`)}>

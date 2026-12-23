@@ -7,6 +7,9 @@ import useThemeStore from '../../stores/useThemeStore';
 import useQuotationStore from '../../stores/useQuotationStore';
 import useToastStore from '../../stores/useToastStore';
 import PDFDownloadButton from '../../components/pdf/PDFDownloadButton';
+import {PDFViewer} from '@react-pdf/renderer';
+import HistoricalSourcePDF, {canRenderHistorical} from '../../components/pdf/HistoricalSourcePDF';
+import {usePermissions} from '../../permissions/usePermissions';
 import { fmt, STATUS_META } from '../../utils/helper';
 import { motion } from 'framer-motion';
 import Skeleton from '../../components/Sekeleton';
@@ -15,6 +18,7 @@ import PreviewQuotationPDF from '../../components/pdf/PreviewQuotationPDF';
 
 const PreviewQuotation = () => {
   const { id } = useParams();
+  const {can}=usePermissions();
   const navigate = useNavigate();
   const { theme } = useThemeStore();
   const { showToast } = useToastStore();
@@ -42,7 +46,7 @@ const PreviewQuotation = () => {
 
       <div className="page-content">
         <PageNav
-          pageTitle={`Quotation Preview - ${inv?.quotation_number ||inv?.proforma_number}`}
+          pageTitle={`Quotation Preview - ${inv?.customer_document_number || inv?.quotation_number ||inv?.proforma_number}`}
           links={[
             { label: 'Dashboard', to: '/' }, 
             { label: 'Quotations', to: '/quotations' }, 
@@ -87,7 +91,7 @@ const PreviewQuotation = () => {
               
               </div>
 
-              <PreviewQuotationPDF doc={inv}/>
+              {inv.historical_details ? (can('quotations.download') && canRenderHistorical('quotation',inv) ? <PDFViewer style={{width:'100%',height:'75vh',border:0}}><HistoricalSourcePDF kind="quotation" doc={inv}/></PDFViewer> : <p>Historical PDF unavailable.</p>) : <PreviewQuotationPDF doc={inv}/>}
 
             </div>
           )}

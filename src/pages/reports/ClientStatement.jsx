@@ -193,6 +193,7 @@ const ClientStatement = () => {
   const currency = statement?.period?.currency || filters.currency || 'NGN';
   const summary = statement?.summary || null;
   const ledger = statement?.ledger || [];
+  const historicalReview = statement?.historical_review;
 
   const balanceClass = (value) => {
     const number = Number(value || 0);
@@ -206,6 +207,7 @@ const ClientStatement = () => {
 
 
   const exportExcel = async () => {
+    if (historicalReview) return;
     if (!statement?.client?.id || !statement?.period) {
       showToast('Generate the client statement before exporting.', 'warning');
       return;
@@ -252,6 +254,7 @@ const ClientStatement = () => {
 
 
   const exportPdf = async () => {
+    if (historicalReview) return;
     if (!statement?.client?.id || !statement?.period) {
       showToast('Generate the client statement before exporting.', 'warning');
       return;
@@ -368,7 +371,7 @@ const ClientStatement = () => {
           <PermissionGate permission="report_client_statement.export"><button
             className="rpt-export-btn"
             onClick={exportExcel}
-            disabled={!statement || loading || exportingExcel}
+            disabled={!statement || loading || exportingExcel || !!historicalReview}
             type="button"
           >
             {exportingExcel
@@ -379,7 +382,7 @@ const ClientStatement = () => {
           <PermissionGate permission="report_client_statement.export"><button
             className="rpt-export-btn rpt-export-pdf-btn"
             onClick={exportPdf}
-            disabled={!statement || loading || exportingPdf}
+            disabled={!statement || loading || exportingPdf || !!historicalReview}
             type="button"
           >
             {exportingPdf
@@ -430,13 +433,19 @@ const ClientStatement = () => {
                 <div className="rpt-statement-period-meta">
                   <span className="rpt-statement-currency">{currency}</span>
                   <span>{summary.transaction_count} transaction{summary.transaction_count === 1 ? '' : 's'}</span>
-                  <span className={`rpt-balance-position ${balanceClass(summary.closing_balance)}`}>
-                    {summary.balance_position === 'client_credit' ? 'Client Credit' : summary.balance_position === 'settled' ? 'Settled' : 'Receivable'}
+                  <span className={`rpt-balance-position ${historicalReview ? '' : balanceClass(summary.closing_balance)}`}>
+                    {historicalReview ? 'Recorded ledger only' : summary.balance_position === 'client_credit' ? 'Client Credit' : summary.balance_position === 'settled' ? 'Settled' : 'Receivable'}
                   </span>
                 </div>
               </div>
             </motion.section>
 
+            {historicalReview && <div className="rpt-card" role="note" style={{padding:16}}>
+              <h4>Historical reconciliation — internal view</h4>
+              <p>{historicalReview.notice}</p>
+              <p><strong>Opening portion awaiting verification:</strong> {formatMoney(historicalReview.opening_pending_verification,currency)} · <strong>Closing portion awaiting verification:</strong> {formatMoney(historicalReview.closing_pending_verification,currency)}</p>
+              <p>{historicalReview.unverified_invoice_count} historical invoice(s) have unverified payment evidence as of the current review. PDF and Excel exports are disabled for this view.</p>
+            </div>}
             {statement.has_multiple_currencies && (
               <div className="rpt-statement-currency-note">
                 <i className="fas fa-circle-info" />
@@ -446,10 +455,10 @@ const ClientStatement = () => {
 
             <div className="rpt-kpi-grid rpt-statement-kpis">
               {[
-                { label: 'Opening Balance', value: summary.opening_balance, icon: 'fa-scale-balanced', color: '#6366f1', cls: '' },
+                { label: historicalReview ? 'Recorded Opening' : 'Opening Balance', value: summary.opening_balance, icon: 'fa-scale-balanced', color: '#6366f1', cls: '' },
                 { label: 'Total Debit', value: summary.total_debits, icon: 'fa-arrow-trend-up', color: '#ef4444', cls: 'rpt-val-red' },
                 { label: 'Total Credit', value: summary.total_credits, icon: 'fa-arrow-trend-down', color: '#10b981', cls: 'rpt-val-green' },
-                { label: 'Closing Balance', value: summary.closing_balance, icon: 'fa-wallet', color: '#1a56db', cls: balanceClass(summary.closing_balance) },
+                { label: historicalReview ? 'Recorded Closing' : 'Closing Balance', value: summary.closing_balance, icon: 'fa-wallet', color: '#1a56db', cls: balanceClass(summary.closing_balance) },
               ].map((item, index) => (
                 <motion.div
                   key={item.label}
@@ -478,7 +487,7 @@ const ClientStatement = () => {
               <div className="rpt-statement-table-head">
                 <div>
                   <h4 className="rpt-card-title"><i className="fas fa-list-ul" /> Statement Activity</h4>
-                  <p>Debit increases the receivable balance; credit reduces it.</p>
+                  <p>{historicalReview ? 'Recorded transactions only; balance does not certify debt.' : 'Debit increases the receivable balance; credit reduces it.'}</p>
                 </div>
                 <span className="rpt-statement-count">{ledger.length} period entr{ledger.length === 1 ? 'y' : 'ies'}</span>
               </div>

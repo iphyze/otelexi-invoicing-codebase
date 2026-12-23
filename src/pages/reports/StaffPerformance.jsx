@@ -60,6 +60,7 @@ const StaffPerformance = () => {
         <PageNav pageTitle="Staff Performance"
           links={[{ label: 'Dashboard', to: '/' }, { label: 'Reports', to: '/reports/sales' }, { label: 'Staff Performance', active: true }]} />
 
+        <div className="rpt-historical-scope" role="note">Operational report: excludes imported historical records. Refer to the historical invoice register, outstanding and VAT reports for reconciliation information.</div>
         <div className={`rpt-filter-bar theme-${theme}`}>
           <div className="rpt-filter-group"><label className="rpt-filter-label">From</label>
             <DatePicker value={filters.from} onChange={(v) => setF('from', v)} /></div>

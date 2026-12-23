@@ -3,7 +3,7 @@ import api from './api';
 
 const invoiceService = {
   // ── List / Single ──────────────────────────────────────────────
-  getInvoices:       (params)        => api.get('/invoices', { params }),
+  getInvoices:       (params)        => api.get('/invoices', { params, skipServerErrorRetry: true }),
   getSingleInvoice:  (id)            => api.get(`/invoices/${id}`),
 
   // ── CRUD ───────────────────────────────────────────────────────

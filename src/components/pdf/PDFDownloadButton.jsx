@@ -11,11 +11,13 @@ import { pdf } from '@react-pdf/renderer';
 import useSettingsStore from '../../stores/useSettingsStore';
 import useToastStore from '../../stores/useToastStore';
 import InvoicePDF from './InvoicePDF';
+import HistoricalSourcePDF, {canRenderHistorical} from './HistoricalSourcePDF';
 import QuotationPDF from './QuotationPDF';
 import ProformaPDF from './ProformaPDF';
 import ReceiptPDF from './ReceiptPDF';
 import CreditNotePDF from './CreditNotePDF';
 import DeliveryNotePDF from './DeliveryNotePDF';
+import SampleNotePDF from './SampleNotePDF';
 import './PDFDownloadButton.css';
 
 const safeFileValue = (value, fallback) =>
@@ -23,21 +25,22 @@ const safeFileValue = (value, fallback) =>
 
 // Map type → PDF document component + file name.
 const makeDoc = (type, doc, settings) => {
+  if (doc?.historical_details) return canRenderHistorical(type,doc) ? {component:<HistoricalSourcePDF kind={type} doc={doc}/>,filename:`Otelex_Historical_${safeFileValue(doc.historical_details.recon_id,'record')}.pdf`} : null;
   switch (type) {
     case 'invoice':
       return {
         component: <InvoicePDF invoice={doc} settings={settings} />,
-        filename: `Otelex_Invoice_${safeFileValue(doc?.invoice_number, 'INV')}.pdf`,
+        filename: `Otelex_Invoice_${safeFileValue(doc?.customer_document_number || doc?.invoice_number, 'INV')}.pdf`,
       };
     case 'quotation':
       return {
         component: <QuotationPDF quotation={doc} settings={settings} docType="quotation" />,
-        filename: `Otelex_Quotation_${safeFileValue(doc?.quotation_number, 'QUO')}.pdf`,
+        filename: `Otelex_Quotation_${safeFileValue(doc?.customer_document_number || doc?.quotation_number, 'QUO')}.pdf`,
       };
     case 'proforma':
       return {
         component: <ProformaPDF quotation={doc} settings={settings} docType="proforma" />,
-        filename: `Otelex_Proforma_${safeFileValue(doc?.proforma_number, 'PRO')}.pdf`,
+        filename: `Otelex_Proforma_${safeFileValue(doc?.customer_document_number || doc?.proforma_number, 'PRO')}.pdf`,
       };
     case 'receipt':
       return {
@@ -49,6 +52,8 @@ const makeDoc = (type, doc, settings) => {
         component: <CreditNotePDF creditNote={doc} settings={settings} />,
         filename: `Otelex_Credit_Note_${safeFileValue(doc?.credit_note_number, 'CRN')}.pdf`,
       };
+    case 'sample_note':
+      return { component: <SampleNotePDF note={doc} settings={settings} />, filename: `Otelex_Sample_${doc?.kind === 'return' ? 'Return' : 'Issue'}_Note_${safeFileValue(doc?.number, 'SMP')}.pdf` };
     case 'delivery_note':
       return {
         component: <DeliveryNotePDF deliveryNote={doc} settings={settings} />,
@@ -110,20 +115,20 @@ const printBlob = (blob, stillAllowed, onError) => {
 };
 
 const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF', printMode = false }) => {
-  const permission = { invoice: "invoices.download", quotation: "quotations.download", proforma: "proformas.download", receipt: "receipts.download", credit_note: "credit_notes.download", delivery_note: "delivery_notes.download" }[type];
+  const permission = { invoice: "invoices.download", quotation: "quotations.download", proforma: "proformas.download", receipt: "receipts.download", credit_note: "credit_notes.download", delivery_note: "delivery_notes.download", sample_note: "samples.download" }[type];
   const { can } = usePermissions();
   const allowed = Boolean(permission) && can(permission);
   const { settings, fetchSettings } = useSettingsStore();
   const { showToast } = useToastStore();
 
-  const [ready, setReady] = useState(Boolean(settings));
+  const [ready, setReady] = useState(Boolean(settings) || type === 'sample_note');
   const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     if (!allowed) return undefined;
     let active = true;
 
-    if (settings) {
+    if (settings || type === 'sample_note') {
       setReady(true);
       return () => {
         active = false;
@@ -139,7 +144,7 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF', 
     return () => {
       active = false;
     };
-  }, [settings, fetchSettings, allowed]);
+  }, [settings, fetchSettings, allowed, type]);
 
   const handleDownload = async () => {
     if (!allowed || !doc || !ready || generating) return;
@@ -184,8 +189,9 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF', 
     }
   };
 
-  if (!allowed) return null;
+  if (!allowed || (doc?.historical_details && !canRenderHistorical(type,doc))) return null;
   const unavailable = !doc || !ready;
+  const displayLabel = doc?.historical_details ? (printMode ? 'Print historical copy' : 'Historical PDF') : label;
 
   return (
     <button
@@ -197,11 +203,11 @@ const PDFDownloadButton = ({ type, doc, className = '', label = 'Download PDF', 
       {unavailable || generating ? (
         <>
           <span className="pdf-dl-spinner" />
-          {generating ? 'Generating PDF...' : label}
+          {generating ? 'Generating PDF...' : displayLabel}
         </>
       ) : (
         <>
-          <i className={`fas ${printMode ? 'fa-print' : 'fa-file-pdf'}`} /> {label}
+          <i className={`fas ${printMode ? 'fa-print' : 'fa-file-pdf'}`} /> {displayLabel}
         </>
       )}
     </button>

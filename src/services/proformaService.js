@@ -3,7 +3,7 @@ import api from './api';
 
 const proformaService = {
   // ── List / Single ──────────────────────────────────────────────
-  getProformas:       (params)     => api.get('/proformas', { params }),
+  getProformas:       (params)     => api.get('/proformas', { params, skipServerErrorRetry: true }),
   getSingleProforma:  (id)         => api.get(`/proformas/${id}`),
 
   // ── CRUD ───────────────────────────────────────────────────────

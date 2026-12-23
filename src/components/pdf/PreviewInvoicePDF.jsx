@@ -69,7 +69,7 @@ const PreviewDocumentPDF = ({ doc }) => {
   const docTitle = isQuotation ? 'QUOTATION #' : (isProforma ? 'PROFORMA INVOICE #' : 'SALES INVOICE #');
 
   // Set Document Number
-  const docNumber = quotation_number || proforma_number || invoice_number;
+  const docNumber = doc.customer_document_number || (quotation_number || proforma_number || invoice_number);
 
   // Set Date Label & Value
   const dateLabel = isQuotation ? 'Expiry Date:' : 'Due Date:';

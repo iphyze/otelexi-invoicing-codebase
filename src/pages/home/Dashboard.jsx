@@ -1,3 +1,4 @@
+import {SampleOverview} from '../samples/SampleManagement';
 import PermissionGate from '../../components/PermissionGate';
 import { canAccessRoute } from '../../permissions/access';
 import { usePermissions } from '../../permissions/usePermissions';
@@ -654,6 +655,16 @@ const Dashboard = () => {
             {can('products.view') && <button type="button" onClick={() => navigate('/products')}><i className="fas fa-boxes-stacked" /> View Products</button>}
           </section>
         )}
+        {Number(data?.historical_reconciliation?.total_count || 0) > 0 && (
+          <section className="db-stock-banner" role="status">
+            <div className="db-stock-banner-icon"><i className="fas fa-file-invoice" /></div>
+            <div className="db-stock-banner-copy">
+              <h3>Historical reconciliation · {periodLabel}</h3>
+              <p>Operational KPIs, pipeline and rankings below exclude imported history. Historical invoice face value: {formatCurrency(data.historical_reconciliation.period_face_value, currency)} ({data.historical_reconciliation.period_count} invoices). Recorded receipts in period: {formatCurrency(data.historical_reconciliation.period_receipts, currency)}.</p>
+              <p>All-date supported balance: {formatCurrency(data.historical_reconciliation.supported_balance, currency)} · Unverified balance: {formatCurrency(data.historical_reconciliation.unverified_balance, currency)} ({data.historical_reconciliation.unverified_count} invoices). Unknown due dates: {data.historical_reconciliation.unknown_due_count}. Known source VAT in period: {formatCurrency(data.historical_reconciliation.period_known_vat, currency)}; {data.historical_reconciliation.period_unknown_vat_count} unknown.</p>
+            </div>
+          </section>
+        )}
         <section className="db-kpi-grid">
           {kpiCards.map((card, index) => (
             <KpiCard
@@ -692,6 +703,10 @@ const Dashboard = () => {
             loading={loading}
           />
         </section>
+
+        <PermissionGate permission="samples.view">
+          <SampleOverview variant="dashboard" />
+        </PermissionGate>
 
         <Panel title={`Document Pipeline · ${periodLabel}`} icon="fa-shuffle" className="db-pipeline-panel" delay={0.14}>
           <Pipeline data={kpis?.pipeline} loading={loading} navigate={navigate} keys={keys} />

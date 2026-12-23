@@ -1,0 +1,29 @@
+import React from 'react';
+import { Document, Page, View, Text, Image, StyleSheet, Font } from '@react-pdf/renderer';
+import Regular from '../../assets/fonts/Montserrat/Montserrat-Regular.ttf';
+import SemiBold from '../../assets/fonts/Montserrat/Montserrat-SemiBold.ttf';
+import Bold from '../../assets/fonts/Montserrat/Montserrat-Bold.ttf';
+import Logo from '../../assets/images/otelexi/logo-light.png';
+import { fmtDate } from '../../utils/helper';
+Font.register({family:'Sample Montserrat',fonts:[{src:Regular,fontWeight:400},{src:SemiBold,fontWeight:600},{src:Bold,fontWeight:700}]});
+const S=StyleSheet.create({page:{fontFamily:'Sample Montserrat',fontSize:9,color:'#373c40',paddingTop:139,paddingBottom:85,paddingHorizontal:30},header:{position:'absolute',top:20,left:30,right:30},headerRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',gap:12},logo:{width:120,objectFit:'contain'},headerText:{width:290,textAlign:'right'},title:{fontSize:12,fontWeight:600},number:{fontSize:14,fontWeight:700,color:'#1746bd',marginVertical:4},rule:{height:1.5,backgroundColor:'#1746bd',marginTop:10},meta:{flexDirection:'row',marginBottom:14,gap:16},col:{flex:1},label:{fontSize:8,fontWeight:700,color:'#1e40af',marginBottom:4},text:{fontSize:8,lineHeight:1.65,marginBottom:3},tableHead:{flexDirection:'row',backgroundColor:'#1e40af',color:'#fff',fontWeight:600},row:{flexDirection:'row',borderBottomWidth:.5,borderBottomColor:'#d8dbe0'},cell:{fontSize:7.5,padding:5,lineHeight:1.5},note:{backgroundColor:'#edf4ff',padding:10,marginTop:15,borderRadius:4},sig:{flexDirection:'row',justifyContent:'space-between',marginTop:35,marginBottom:12},sigBox:{width:'46%',borderTopWidth:.5,paddingTop:6,textAlign:'center',fontSize:8},footer:{position:'absolute',bottom:20,left:30,right:30,borderTopWidth:.8,borderTopColor:'#a7b7c7',paddingTop:8,textAlign:'center',fontSize:7,lineHeight:1.6},void:{color:'#b91c1c',fontWeight:700,marginTop:4},total:{fontWeight:600,textAlign:'right',marginTop:8}});
+const widths=['7%','18%','35%','12%','10%','18%'];
+const wrapSku=v=>String(v||'—').replace(/([^\s]{12})(?=[^\s])/g,'$1\u200b');
+const qty=v=>Number(v||0).toLocaleString('en-NG',{maximumFractionDigits:2});
+const condition=v=>({good:'Good',damaged:'Damaged',broken:'Broken'}[v]||v||'—');
+export default function SampleNotePDF({note,settings}){
+ if(!note)return null;
+ const returned=note.kind==='return',items=note.items||[],rows=[...items,...Array.from({length:Math.max(0,5-items.length)},()=>null)];
+ const company=note.branding||settings||{};const footer=[company.address,company.city,company.state,company.phone,company.email,company.website].filter(Boolean).join(' | ');
+ const line=(values,i,head=false)=><View key={i} wrap={false} style={head?S.tableHead:[S.row,i%2===1?{backgroundColor:'#f7f9ff'}:{}]}>{values.map((v,j)=><Text key={j} style={[S.cell,{width:widths[j],textAlign:j===2||j===5?'left':'center',minHeight:22}]}>{v}</Text>)}</View>;
+ return <Document title={`${returned?'Sample Return Note':'Sample Issue Note'} ${note.number}`}><Page size="A4" style={S.page}>
+ <View fixed style={S.header}><View style={S.headerRow}><Image src={Logo} style={S.logo}/><View style={S.headerText}><Text style={S.title}>{returned?'SAMPLE RETURN NOTE':'SAMPLE ISSUE NOTE'}</Text><Text style={S.number}>{wrapSku(note.number)}</Text><Text style={S.text}>{returned?'Return':'Issue'} date: {fmtDate(note.event_date)}</Text>{returned&&<Text style={S.text}>Sample ref: {wrapSku(note.sample_reference)}</Text>}{note.reversed&&<Text style={S.void}>REVERSED — NOT VALID FOR ISSUE</Text>}</View></View><View style={S.rule}/></View>
+ <View style={S.meta}><View style={S.col}><Text style={S.label}>{returned?'Returned by client':'Issued to'}</Text><Text style={S.text}>{note.client_name}</Text><Text style={S.text}>{note.client_address||''}</Text><Text style={S.text}>{note.client_email||''}</Text></View><View style={S.col}><Text style={S.label}>Sample details</Text><Text style={S.text}>Contact: {note.contact_name||'—'}</Text><Text style={S.text}>Original expected return: {fmtDate(note.original_return_date)}</Text>{!returned&&<><Text style={S.text}>Collection: {note.collection_method==='delivery'?'Company delivery':'Client pickup'}</Text><Text style={S.text}>Purpose: {note.purpose||'—'}</Text></>}</View></View>
+ {line(['S/N','SKU','Description','UOM','Qty','Condition'],'header',true)}
+ {rows.map((item,i)=>line(item?[String(i+1),wrapSku(item.sku),item.description,item.unit_of_measure,qty(item.quantity),condition(item.condition)]:['','','','','',''],i))}
+ <Text style={S.total}>Total quantity: {qty(items.reduce((n,i)=>n+Number(i.quantity),0))}</Text>
+ <View style={S.note}><Text style={S.label}>{returned?'Return acknowledgment':'Sample terms'}</Text><Text style={S.text}>{returned?'The quantities and conditions above record this individual return only. Other outstanding samples remain subject to the agreed return arrangement.':note.terms??'Samples remain the property of Otelex until purchased or otherwise resolved. Return the items in the condition received by the agreed date. Any extension or replacement charges must be agreed with Otelex.'}</Text>{!!note.customer_notes&&<Text style={S.text}>Notes: {note.customer_notes}</Text>}<Text style={S.text}>This document is not a sales invoice.</Text></View>
+ <View style={S.sig} wrap={false}><View style={S.sigBox}><Text>{returned?'Received by Otelex':'Authorized by Otelex'}</Text><Text>Name, signature &amp; date</Text></View><View style={S.sigBox}><Text>{returned?'Returned by client':'Received by client'}</Text><Text>Name, signature &amp; date</Text></View></View>
+ <View fixed style={S.footer}><Text>{company.company_name||'Otelex Limited'}</Text><Text>{footer}</Text><Text render={({pageNumber,totalPages})=>`Page ${pageNumber} of ${totalPages}`}/></View>
+ </Page></Document>;
+}

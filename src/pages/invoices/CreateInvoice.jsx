@@ -1,10 +1,11 @@
+import DocumentOptions, {useDocumentOptions} from '../../components/numbering/DocumentOptions';
 import DocumentNumberField, { useDocumentNumberField } from '../../components/numbering/DocumentNumberField';
 import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
 import PermissionGate from '../../components/PermissionGate';
 // pages/invoices/CreateInvoice.jsx
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import NavBar from '../../components/NavBar';
 import Header from '../../components/Header';
 import PageNav from '../../components/PageNav';
@@ -15,7 +16,7 @@ import useClientStore from '../../stores/useClientStore';
 import SelectInput from '../../components/SelectInput';
 import DatePicker from '../../components/DatePicker';
 import { PAYMENT_TERM_OPTIONS, calculatePaymentDueDate, getPaymentTermLabel } from '../../utils/paymentTerms';
-import LineItemsBuilder, { EMPTY_ITEM, calcTotals } from '../quotations/LineItemsBuilder';
+import LineItemsBuilder, { EMPTY_ITEM, calcTotals, calcItem } from '../quotations/LineItemsBuilder';
 import { ClientFormModal } from '../clients/ClientModals';
 import '../quotations/QuotationForm.css';
 import './InvoiceForm.css';
@@ -44,6 +45,7 @@ const validate = (form, items) => {
 const CreateInvoice = () => {
   const { theme } = useThemeStore();
   const navigate  = useNavigate();
+  const conversion = useLocation().state?.sampleConversion || null;
   const { showToast } = useToastStore();
   const { createInvoice } = useInvoiceStore();
   const { clients, fetchClients } = useClientStore();
@@ -54,13 +56,14 @@ const CreateInvoice = () => {
   const [clientModalOpen, setClientModalOpen] = useState(false);
 
   const [form, setFormState] = useState({
-    client_id: '', issue_date: new Date().toISOString().split('T')[0],
+    client_id: conversion?.client_id || '', issue_date: new Date().toISOString().split('T')[0],
     currency: 'NGN', exchange_rate: '',
     payment_terms: 'due_on_receipt',
     discount_type: 'none', discount_value: 0, notes: '',
   });
-  const [items, setItems] = useState([{ ...EMPTY_ITEM }]);
+  const [items, setItems] = useState(()=>conversion?.invoiceItems?.length ? conversion.invoiceItems.map(i=>calcItem({...EMPTY_ITEM,...i})) : [{ ...EMPTY_ITEM }]);
   const numbering = useDocumentNumberField('invoice', form.client_id, form.issue_date);
+  const documentOptions = useDocumentOptions(numbering.value, null, String(form.client_id));
 
   useEffect(() => {
     document.title = 'Otelex | New Invoice';
@@ -88,16 +91,20 @@ const CreateInvoice = () => {
 
   const totals = calcTotals(items, form.discount_type, form.discount_value);
   const clientOptions = clients.map((c) => ({ value: c.id, label: `${c.company_name} — ${c.city}`, icon: 'fa-building' }));
+  if(conversion&&!clientOptions.some(c=>String(c.value)===String(conversion.client_id)))clientOptions.push({value:conversion.client_id,label:conversion.client_name,icon:'fa-building'});
 
   const handleSave = async () => {
     if (saving) return;
-    if (numbering.blocked) { showToast(numbering.blockMessage || 'Check the document number before saving.', 'error'); return; }
+    if(conversion&&(!documentOptions.value.deduct||documentOptions.value.historical)){showToast('Sample-linked invoices require normal stock handling. Allocated quantities are automatically excluded.','error');return;}
+    if ((numbering.blocked || !!documentOptions.error)) { showToast(documentOptions.error || numbering.blockMessage || 'Check the document number before saving.', 'error'); return; }
     const errs = validate(form, items);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
     setSaving(true);
     try {
       const payload = {
         ...numbering.payload,
+        ...documentOptions.payload,
+        ...(conversion?{sample_conversion:{sample_id:conversion.sample_id,revision:conversion.revision,items:conversion.items}}:{}),
         client_id:      Number(form.client_id),
         issue_date:     form.issue_date,
         currency:       form.currency,
@@ -125,7 +132,7 @@ const CreateInvoice = () => {
       if (!numbering.manual && assignedNumber && assignedNumber !== numbering.value) {
         showToast(`Invoice ${assignedNumber} created. The next available number was assigned.`, 'success');
       } else {
-        showToast(res.message || 'Invoice created. A user with finalization permission must finalize to deduct stock.', 'success');
+        showToast(res.message || 'Invoice created. A user with finalization permission must finalize the invoice.', 'success');
       }
       navigate(`/invoices/${res.data.id}`);
     } catch (err) {
@@ -149,9 +156,10 @@ const CreateInvoice = () => {
         {/* Admin-only finalize notice */}
         <div className="inv-form-notice">
           <i className="fas fa-circle-info" />
-          <span>Invoices are saved as <strong>Draft</strong>. An authorized user must <strong>Finalize</strong> the invoice to deduct stock and set it to Pending.</span>
+          <span>Invoices are saved as <strong>Draft</strong>. An authorized user must <strong>Finalize</strong> the invoice to set it to Pending; stock is deducted only when selected.</span>
         </div>
 
+        {conversion&&<div className="inv-form-notice"><i className="fas fa-box-open"/><span>Sample {conversion.number}: allocated quantities are already with the client. Use normal stock handling; only additional quantities will deduct stock. Prices are prefilled from sample values in NGN; confirm prices before saving.</span></div>}
         <div className="qf-layout">
           <div className="qf-main">
             <div className={`qf-card theme-${theme}`}>
@@ -163,9 +171,9 @@ const CreateInvoice = () => {
                 <div className="qf-client-row">
                   <div className="qf-client-select">
                     <SelectInput options={clientOptions} value={form.client_id} onChange={handleClientChange}
-                      placeholder="Select active client..." searchable error={errors.client_id} />
+                      placeholder="Select active client..." searchable disabled={Boolean(conversion)} error={errors.client_id} />
                   </div>
-                  {form.client_id && (
+                  {form.client_id && !conversion && (
                     <button
                       type="button"
                       className="qf-clear-btn"
@@ -175,9 +183,9 @@ const CreateInvoice = () => {
                       <i className="fas fa-xmark" />
                     </button>
                   )}
-                  <PermissionGate permission="clients.create"><button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)}>
+                  {!conversion&&<PermissionGate permission="clients.create"><button type="button" className="qf-new-btn" onClick={() => setClientModalOpen(true)}>
                     <i className="fas fa-plus" /> New
-                  </button></PermissionGate>
+                  </button></PermissionGate>}
                 </div>
                 {errors.client_id && <span className="qf-error"><i className="fas fa-circle-exclamation" /> {errors.client_id}</span>}
               </div>
@@ -198,6 +206,7 @@ const CreateInvoice = () => {
               </div>
 
               <DocumentNumberField field={numbering} saving={saving} type="invoice" />
+              <DocumentOptions options={documentOptions} saving={saving} type="invoice" numberOnly={Boolean(conversion)} />
 
               {/* Currency */}
               <div className="qf-grid-2 qf-currency-row">
@@ -266,8 +275,8 @@ const CreateInvoice = () => {
                 <div className="qf-info-chip"><i className="fas fa-list-ol" /><span>{items.length} item{items.length !== 1 ? 's' : ''}</span></div>
               </div>
               <div className="qf-actions">
-                {numbering.blocked && <p className="dn-number-submit-warning" role="status">{numbering.blockMessage}</p>}
-                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || numbering.blocked} type="button">
+                {(numbering.blocked || !!documentOptions.error) && <p className="dn-number-submit-warning" role="status">{documentOptions.error || numbering.blockMessage}</p>}
+                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || (numbering.blocked || !!documentOptions.error)} type="button">
                   {saving ? <><span className="qf-spinner" /> Saving...</> : <><i className="fas fa-floppy-disk" /> Save as Draft</>}
                 </button>
               </div>

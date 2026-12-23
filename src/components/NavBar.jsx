@@ -38,6 +38,11 @@ const buildMenu = (keys) => {
     });
   }
 
+  items.push({ label: 'Samples', icon: 'fas fa-box-open', children: [
+    { label: 'All Samples', icon: 'fas fa-list', to: '/samples' },
+    { label: 'New Sample', icon: 'fas fa-plus', to: '/samples/new' },
+  ] });
+
   {
     items.push({
       label: 'Quotations',
@@ -89,6 +94,7 @@ const buildMenu = (keys) => {
       label: 'Reports',
       icon: 'fas fa-chart-line',
       children: [
+        { label: 'Samples', icon: 'fas fa-box-open', to: '/reports/samples' },
         { label: 'Monthly Sales', icon: 'fas fa-chart-bar', to: '/reports/sales' },
         { label: 'Top Products', icon: 'fas fa-trophy', to: '/reports/top-products' },
         { label: 'VAT Report', icon: 'fas fa-percent', to: '/reports/vat' },

@@ -7,6 +7,9 @@ import useThemeStore from '../../stores/useThemeStore';
 import useProformaStore from '../../stores/useProformaStore';
 import useToastStore from '../../stores/useToastStore';
 import PDFDownloadButton from '../../components/pdf/PDFDownloadButton';
+import {PDFViewer} from '@react-pdf/renderer';
+import HistoricalSourcePDF, {canRenderHistorical} from '../../components/pdf/HistoricalSourcePDF';
+import {usePermissions} from '../../permissions/usePermissions';
 import { fmt, STATUS_META } from '../../utils/helper';
 import { motion } from 'framer-motion';
 import Skeleton from '../../components/Sekeleton';
@@ -15,6 +18,7 @@ import PreviewProformaPDF from '../../components/pdf/PreivewProformaPDF';
 
 const PreviewProforma = () => {
   const { id } = useParams();
+  const {can}=usePermissions();
   const navigate = useNavigate();
   const { theme } = useThemeStore();
   const { showToast } = useToastStore();
@@ -44,7 +48,7 @@ const PreviewProforma = () => {
 
       <div className="page-content">
         <PageNav
-          pageTitle={`Proforma Preview - ${inv?.proforma_number}`}
+          pageTitle={`Proforma Preview - ${inv?.customer_document_number || inv?.proforma_number}`}
           links={[
             { label: 'Dashboard', to: '/' }, 
             { label: 'Proformas', to: '/proformas' }, 
@@ -89,7 +93,7 @@ const PreviewProforma = () => {
               
               </div>
 
-              <PreviewProformaPDF doc={inv}/>
+              {inv.historical_details ? (can('proformas.download') && canRenderHistorical('proforma',inv) ? <PDFViewer style={{width:'100%',height:'75vh',border:0}}><HistoricalSourcePDF kind="proforma" doc={inv}/></PDFViewer> : <p>Historical PDF unavailable.</p>) : <PreviewProformaPDF doc={inv}/>}
 
             </div>
           )}

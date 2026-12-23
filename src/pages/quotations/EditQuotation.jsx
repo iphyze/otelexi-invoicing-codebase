@@ -1,3 +1,4 @@
+import DocumentOptions, {useDocumentOptions} from '../../components/numbering/DocumentOptions';
 import EditDocumentNumberField, { useEditDocumentNumber } from '../../components/numbering/EditDocumentNumberField';
 import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
@@ -126,6 +127,7 @@ const EditQuotation = () => {
 
   const allocatedNumber = quotation?.quotation_number || '';
   const numberEdit = useEditDocumentNumber('quotation', id, allocatedNumber, form.client_id, form.issue_date);
+  const documentOptions = useDocumentOptions(numberEdit.value, quotation, id);
   const clientNumberLocked = /^[A-Z]+\/[A-Z0-9]{1,12}\/\d{4}\/\d+$/.test(allocatedNumber);
   const allocatedIssueYear = quotation?.issue_date?.slice(0,4);
   const clientOptions = clients.map((c) => ({
@@ -135,7 +137,7 @@ const EditQuotation = () => {
   }));
 
   const handleSave = async () => {
-    if (saving || numberEdit.blocked) { showToast('Check the document number and reason before saving.', 'error'); return; }
+    if (saving || (numberEdit.blocked || !!documentOptions.error)) { showToast('Check the document number and reason before saving.', 'error'); return; }
     const errs = validate(form, items);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
 
@@ -143,6 +145,7 @@ const EditQuotation = () => {
     try {
       const payload = {
         ...numberEdit.payload,
+        ...documentOptions.payload,
         client_id:      Number(form.client_id),
         issue_date:     form.issue_date,
         currency:       form.currency,
@@ -241,6 +244,7 @@ const EditQuotation = () => {
             <div className={`qf-card theme-${theme}`}>
               <h3 className="qf-card-title"><i className="fas fa-file-pen" /> Quotation Details</h3>
               <EditDocumentNumberField field={numberEdit} type="quotation" saving={saving} />
+              <DocumentOptions options={documentOptions} saving={saving} type="quotation" />
 
               {/* Client */}
               <div className="qf-field">
@@ -394,7 +398,7 @@ const EditQuotation = () => {
               </div>
 
               <div className="qf-actions">
-                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || numberEdit.blocked} type="button">
+                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || (numberEdit.blocked || !!documentOptions.error)} type="button">
                   {saving
                     ? <><span className="qf-spinner" /> Saving...</>
                     : <><i className="fas fa-floppy-disk" /> Save Changes</>

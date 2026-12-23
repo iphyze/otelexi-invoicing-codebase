@@ -1,3 +1,4 @@
+import DocumentOptions, {useDocumentOptions} from '../../components/numbering/DocumentOptions';
 import EditDocumentNumberField, { useEditDocumentNumber } from '../../components/numbering/EditDocumentNumberField';
 import DocumentTaxSelector from '../../components/documents/DocumentTaxSelector';
 import DocumentBankSelector from '../../components/documents/DocumentBankSelector';
@@ -124,18 +125,20 @@ const EditProforma = () => {
   const totals = calcTotals(items, form.discount_type, form.discount_value);
   const allocatedNumber = proforma?.proforma_number || '';
   const numberEdit = useEditDocumentNumber('proforma', id, allocatedNumber, form.client_id, form.issue_date);
+  const documentOptions = useDocumentOptions(numberEdit.value, proforma, id);
   const clientNumberLocked = /^[A-Z]+\/[A-Z0-9]{1,12}\/\d{4}\/\d+$/.test(allocatedNumber);
   const allocatedIssueYear = proforma?.issue_date?.slice(0,4);
   const clientOptions = clients.map((c) => ({ value: c.id, label: `${c.company_name} — ${c.city}`, icon: 'fa-building' }));
 
   const handleSave = async () => {
-    if (saving || numberEdit.blocked) { showToast('Check the document number and reason before saving.', 'error'); return; }
+    if (saving || (numberEdit.blocked || !!documentOptions.error)) { showToast('Check the document number and reason before saving.', 'error'); return; }
     const errs = validate(form, items);
     if (Object.keys(errs).length) { setErrors(errs); showToast('Please fix the errors below.', 'error'); return; }
     setSaving(true);
     try {
       const payload = {
         ...numberEdit.payload,
+        ...documentOptions.payload,
         client_id:      Number(form.client_id),
         issue_date:     form.issue_date,
         currency:       form.currency,
@@ -223,6 +226,7 @@ const EditProforma = () => {
             <div className={`qf-card theme-${theme}`}>
               <h3 className="qf-card-title"><i className="fas fa-file-circle-check" /> Proforma Details</h3>
               <EditDocumentNumberField field={numberEdit} type="proforma" saving={saving} />
+              <DocumentOptions options={documentOptions} saving={saving} type="proforma" />
 
               <div className="qf-field">
                 <label className="qf-label">Client <span className="qf-req">*</span></label>
@@ -310,7 +314,7 @@ const EditProforma = () => {
                 <div className="qf-info-chip"><i className="fas fa-list-ol" /><span>{items.length} item{items.length !== 1 ? 's' : ''}</span></div>
               </div>
               <div className="qf-actions">
-                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || numberEdit.blocked} type="button">
+                <button className="qf-save-btn draft" onClick={handleSave} disabled={saving || (numberEdit.blocked || !!documentOptions.error)} type="button">
                   {saving ? <><span className="qf-spinner" /> Saving...</> : <><i className="fas fa-floppy-disk" /> Save Changes</>}
                 </button>
               </div>

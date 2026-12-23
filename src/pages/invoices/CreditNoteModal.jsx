@@ -28,7 +28,7 @@ const CreditNoteModal = ({ open, invoice, onClose, onConfirm, loading }) => {
       return;
     }
     setError('');
-    onConfirm({ amount, reason: form.reason.trim(), restore_stock: form.restore_stock });
+    onConfirm({ amount, reason: form.reason.trim(), restore_stock: Boolean(!invoice.sample_linked && invoice.stock_deducted && form.restore_stock) });
   };
 
   return (
@@ -52,8 +52,8 @@ const CreditNoteModal = ({ open, invoice, onClose, onConfirm, loading }) => {
             <textarea value={form.reason} onChange={(e) => setForm((v) => ({ ...v, reason: e.target.value }))} placeholder="State why this invoice amount is being credited..." />
           </div>
           <label className="fin-check">
-            <input type="checkbox" checked={form.restore_stock} onChange={(e) => setForm((v) => ({ ...v, restore_stock: e.target.checked }))} />
-            <span>Restore stock quantities. This is only allowed when issuing a full credit note for goods returned or invoice reversal due to defective supply.</span>
+            <input type="checkbox" disabled={!invoice.stock_deducted||invoice.sample_linked} checked={Boolean(!invoice.sample_linked && invoice.stock_deducted && form.restore_stock)} onChange={(e) => setForm((v) => ({ ...v, restore_stock: e.target.checked }))} />
+            <span>{invoice.sample_linked ? "Sample-linked invoice: automatic stock restoration is unavailable; reconcile physical returns separately. " : !invoice.stock_deducted ? "Stock was not deducted; physical returns require an authorized inventory adjustment. " : ""}Restore stock quantities. This is only allowed when issuing a full credit note for goods returned or invoice reversal due to defective supply.</span>
           </label>
           {error && <span className="fin-error"><i className="fas fa-circle-exclamation" /> {error}</span>}
         </div>

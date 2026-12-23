@@ -1,3 +1,5 @@
+import HistoricalPayments from '../../components/numbering/HistoricalPayments';
+import HistoricalDetails, { historicalHeaderValue, historicalLineValue } from '../../components/numbering/HistoricalDetails';
 import ChangeDocumentNumber from '../../components/numbering/ChangeDocumentNumber';
 import ReturnToDraft from '../../components/documents/ReturnToDraft';
 import DocumentBankDetails from '../../components/documents/DocumentBankDetails';
@@ -96,7 +98,7 @@ const SingleInvoice = () => {
 
   const inv = invoice;
   const status     = inv?.status;
-  const statusMeta = status === 'sent' ? { ...STATUS_META.sent, label: 'Pending' } : STATUS_META[status] || STATUS_META.draft;
+  const statusMeta = inv?.historical_details?.details?.payment_state === 'Payment unverified' ? { ...STATUS_META.sent, label: 'Payment unverified' } : status === 'sent' ? { ...STATUS_META.sent, label: 'Pending' } : STATUS_META[status] || STATUS_META.draft;
   const payableStatuses = ['sent', 'partial', 'overdue'];
 
   const doAction = async (type) => {
@@ -266,7 +268,7 @@ const SingleInvoice = () => {
   };
 
   const confirmConfig = {
-    finalize:       { title: 'Finalize Invoice',   msg: 'Check stock, deduct inventory and finalize this invoice. Once finalized, it can be emailed to the client with its PDF attachment.',  btn: 'Finalize Invoice', variant: 'primary' },
+    finalize:       { title: 'Finalize Invoice',   msg: '' + (inv?.sample_linked ? 'Finalize this invoice, consume allocated sample custody and deduct only additional products.' : inv?.deduct_stock === false ? 'Finalize without changing inventory.' : 'Check stock, deduct inventory and finalize this invoice.') + ' Once finalized, it can be emailed to the client with its PDF attachment.',  btn: 'Finalize Invoice', variant: 'primary' },
     delete:         { title: 'Delete Invoice',     msg: 'Permanently delete this document and any converted descendants, payments, receipts, credit notes, refunds, delivery notes and links? Stock and source status will be rolled back. This does not refund money, recall emails or retrieve delivered goods. Confirm only after reconciling external activity. This cannot be undone.',                                               btn: 'Delete & Roll Back',     variant: 'danger' },
     'delete-payment': { title: 'Reverse Payment',  msg: 'Permanently reverse this payment and restore the invoice balance? This cannot be undone.',                   btn: 'Yes, Reverse',    variant: 'danger' },
     'issue-receipt': { title: 'Issue Payment Receipt', msg: 'Generate an official receipt for this recorded payment? Once issued, the payment can no longer be directly reversed.', btn: 'Issue Receipt', variant: 'primary' },
@@ -281,8 +283,8 @@ const SingleInvoice = () => {
   const netPaid = Number(inv?.net_paid ?? (Number(inv?.amount_paid || 0) - Number(inv?.refunded_amount || 0)));
   const paidPct = inv && adjustedTotal > 0 ? Math.min(100, (netPaid / adjustedTotal) * 100) : 0;
   const creditableAmount = Math.max(0, adjustedTotal);
-  const canIssueCreditNote = can('credit_notes.create') && inv && !['draft', 'cancelled', 'reversed', 'credited'].includes(inv.status) && creditableAmount > 0;
-  const canReverseFinalInvoice = can('invoices.reverse') && inv && ['sent', 'overdue'].includes(inv.status) && Number(inv.amount_paid || 0) === 0 && Number(inv.credited_amount || 0) === 0;
+  const canIssueCreditNote = can('credit_notes.create') && inv && !inv.historical_details && !['draft', 'cancelled', 'reversed', 'credited'].includes(inv.status) && creditableAmount > 0;
+  const canReverseFinalInvoice = can('invoices.reverse') && inv && !inv.historical_details && ['sent', 'overdue'].includes(inv.status) && Number(inv.amount_paid || 0) === 0 && Number(inv.credited_amount || 0) === 0;
 
   return (
     <div className={`main-container theme-${theme}`}>
@@ -315,14 +317,14 @@ const SingleInvoice = () => {
               <div className="sinv-hero-left">
                 <div className="sinv-hero-icon"><i className="fas fa-file-invoice" /></div>
                 <div className="sinv-hero-text">
-                  <h1 className="sinv-hero-num">{inv.invoice_number}</h1>
+                  <h1 className="sinv-hero-num">{inv.invoice_number}</h1>{inv.external_document_number && inv.external_document_number !== inv.invoice_number && <small style={{display:"block"}}>External: {inv.external_document_number} · Customer: {inv.customer_document_number}</small>}
                   <div className="sinv-hero-meta">
                     <span className={`sinv-status-badge ${statusMeta.cls}`}>
                       <i className={`fas ${statusMeta.icon}`} /> {statusMeta.label}
                     </span>
                     <span className="sinv-hero-client"><i className="fas fa-building" /> {inv.client?.company_name}</span>
                     <span className="sinv-hero-date"><i className="fas fa-calendar" /> {new Date(inv.issue_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-                    {inv.stock_deducted && <span className="sinv-stock-tag"><i className="fas fa-box" /> Stock deducted</span>}
+                    {inv.historical_entry && <span className="sinv-stock-tag" title="Automatic payment reminders paused">Historical entry</span>}{inv.deduct_stock === false && <span className="sinv-stock-tag">{inv.status==='draft'?'No stock deduction selected':'Stock deduction skipped'}</span>}{inv.sample_linked&&<span className="sinv-lineage"><i className="fas fa-box-open"/> Sample linked</span>}{inv.stock_deducted && !inv.sample_linked && <span className="sinv-stock-tag"><i className="fas fa-box" /> Stock deducted</span>}
                     {inv.proforma_id   && <span className="sinv-lineage"><i className="fas fa-link" /> Proforma linked</span>}
                     {inv.quotation_id  && <span className="sinv-lineage"><i className="fas fa-link" /> Quotation linked</span>}
                   </div>
@@ -333,38 +335,40 @@ const SingleInvoice = () => {
               </div>
 
               <div className="sinv-hero-actions">
+                  <HistoricalDetails kind="invoice" document={inv} className="sinv-act-btn primary" onSaved={()=>setRetryCount(c=>c+1)} />
+                  <HistoricalPayments document={inv} onSaved={()=>setRetryCount(c=>c+1)} />
                   <ChangeDocumentNumber kind="invoice" document={inv} className="sinv-act-btn" onSaved={()=>setRetryCount(c=>c+1)} />
-                  <ReturnToDraft kind="invoice" document={inv} className="sinv-act-btn" />
+                  {!inv.sample_linked&&!inv.historical_details&&<ReturnToDraft kind="invoice" document={inv} className="sinv-act-btn" />}
                 {/* ── PDF Download — always visible when invoice is loaded ── */}
                 {/* <PDFDownloadButton type="invoice" doc={inv} label="Download PDF"/> */}
 
-                <PermissionGate permission="invoices.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/invoices/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>
+                {<PermissionGate permission="invoices.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/invoices/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>}
                 <PDFDownloadButton type="invoice" doc={inv} label="Print" printMode />
 
-                {canDeleteInvoice && <PermissionGate permission="invoices.delete"><button className="sinv-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete and roll back invoice"><i className="fas fa-trash" /></button></PermissionGate>}
+                {canDeleteInvoice && (!inv.sample_linked||inv.status==='draft') && !inv.historical_details && <PermissionGate permission="invoices.delete"><button className="sinv-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete and roll back invoice"><i className="fas fa-trash" /></button></PermissionGate>}
                 {inv.status === 'draft' && (
                   <>
-                    <PermissionGate permission="invoices.update"><button className="sinv-act-btn primary" onClick={() => navigate(`/invoices/${id}/edit`)} type="button"><i className="fas fa-pen" /> Edit</button></PermissionGate>
+                    {!inv.historical_details && <PermissionGate permission="invoices.update"><button className="sinv-act-btn primary" onClick={() => navigate(`/invoices/${id}/edit`)} type="button"><i className="fas fa-pen" /> Edit</button></PermissionGate>}
                     {canFinalizeInvoice && (
                       <>
-                        <PermissionGate permission="invoices.finalize"><button className="sinv-act-btn finalize" onClick={() => setConfirm({ open: true, type: 'finalize' })} type="button"><i className="fas fa-paper-plane" /> Finalize Invoice</button></PermissionGate>
+                        {!inv.historical_details && <PermissionGate permission="invoices.finalize"><button className="sinv-act-btn finalize" onClick={() => setConfirm({ open: true, type: 'finalize' })} type="button"><i className="fas fa-paper-plane" /> Finalize Invoice</button></PermissionGate>}
                       </>
                     )}
                   </>
                 )}
-                {payableStatuses.includes(inv.status) && canRecordPayment && (
+                {!inv.historical_details && payableStatuses.includes(inv.status) && canRecordPayment && (
                   <PermissionGate permission="payments.record"><button className="sinv-act-btn payment" onClick={() => setPaymentOpen(true)} type="button">
                     <i className="fas fa-money-bill-wave" /> Record Payment
                   </button></PermissionGate>
                 )}
 
-                {payableStatuses.includes(inv.status) && can('payment_links.create') && (
+                {!inv.historical_details && payableStatuses.includes(inv.status) && can('payment_links.create') && (
                   <PermissionGate permission="payment_links.create"><button className="sinv-act-btn paylink" onClick={() => setPaymentLinkOpen(true)} type="button">
                     <i className="fas fa-link" /> Payment Request
                   </button></PermissionGate>
                 )}
 
-                {!['draft', 'cancelled', 'reversed'].includes(inv.status) && can('customer_portal.create') && (
+                {!inv.historical_details && !['draft', 'cancelled', 'reversed'].includes(inv.status) && can('customer_portal.create') && (
                   <PermissionGate permission="customer_portal.create"><button className="sinv-act-btn portal" onClick={doCreateCustomerPortalLink} type="button" disabled={actionLoading}>
                     <i className="fas fa-user-shield" /> Customer Portal
                   </button></PermissionGate>
@@ -379,13 +383,13 @@ const SingleInvoice = () => {
                 )}
 
                 {canEmailInvoice && !['draft', 'cancelled', 'reversed'].includes(inv.status) && (
-                  <PermissionGate permission="invoices.send"><button onClick={() => setSendModalOpen(true)} className="sc-action-btn primary" type="button">
+                  !inv.historical_details && <PermissionGate permission="invoices.send"><button onClick={() => setSendModalOpen(true)} className="sc-action-btn primary" type="button">
                     <i className="fas fa-paper-plane" /> Email PDF to Client
                   </button></PermissionGate>
                 )}
 
                 {canSendReminder && inv.status === 'overdue' && Number(inv.balance_due) > 0 && (
-                  <PermissionGate permission="invoices.send_reminder"><button
+                  !inv.historical_details && <PermissionGate permission="invoices.send_reminder"><button
                     className="sinv-act-btn reminder"
                     onClick={() => setConfirm({ open: true, type: 'send-reminder', id: inv.id })}
                     type="button"
@@ -397,6 +401,7 @@ const SingleInvoice = () => {
                 </div>
             </motion.div>
 
+            {inv.historical_details && <div className="sinv-card" role="note">Imported reconciliation record. Historical detail corrections remain available to authorized users. Use Reconcile Historical Payments for evidence-backed corrections. New receipts, customer links and ordinary financial adjustments remain restricted.</div>}
             {/* ── Payment progress bar ── */}
             {inv.status !== 'draft' && inv.status !== 'cancelled' && (
               <motion.div className={`sinv-progress-card theme-${theme}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }}>
@@ -408,7 +413,7 @@ const SingleInvoice = () => {
                   <div className="sinv-progress-bar" style={{ width: `${paidPct}%`, background: paidPct >= 100 ? 'linear-gradient(90deg,#10b981,#059669)' : 'linear-gradient(90deg,#1a56db,#3b82f6)' }} />
                 </div>
                 <div className="sinv-progress-balance">
-                  <span>Balance Due:</span>
+                  <span>{inv.historical_details?.details?.payment_state === 'Payment unverified' ? 'Balance pending verification:' : 'Balance Due:'}</span>
                   <span className={`sinv-balance-val ${inv.balance_due <= 0 ? 'sinv-bal-zero' : inv.status === 'overdue' ? 'sinv-bal-overdue' : ''}`}>
                     {formatCurrencyDecimals(inv.balance_due, inv.currency)}
                   </span>
@@ -429,7 +434,7 @@ const SingleInvoice = () => {
                     { icon: 'fa-location-dot',   label: 'Location',      value: [inv.client?.city, inv.client?.state, inv.client?.country].filter(Boolean).join(', ') },
                     { icon: 'fa-receipt',        label: 'Tax ID',        value: inv.client?.tax_id },
                     { icon: 'fa-calendar-plus',  label: 'Issued',        value: new Date(inv.issue_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) },
-                    { icon: 'fa-calendar-check', label: 'Due',           value: new Date(inv.due_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) },
+                    { icon: 'fa-calendar-check', label: 'Due',           value: (historicalHeaderValue(inv,'due_or_expiry_date',inv.due_date)===null ? 'Not established' : new Date(inv.due_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) },
                     { icon: 'fa-clock',          label: 'Payment Terms', value: getPaymentTermLabel(inv.payment_terms) },
                     { icon: 'fa-user-shield',    label: 'Approved By',   value: inv.approved_by?.name },
                   ].map((row) => row.value ? (
@@ -446,10 +451,10 @@ const SingleInvoice = () => {
               <motion.div className={`sinv-card theme-${theme}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.12 }}>
                 <h3 className="sinv-card-title"><i className="fas fa-receipt" /> Financial Summary</h3>
                 <div className="sinv-totals">
-                  <div className="sinv-total-row"><span>Subtotal</span><span>{formatCurrencyDecimals(inv.subtotal, inv.currency)}</span></div>
-                  {inv.discount_amount > 0 && <div className="sinv-total-row sinv-disc-row"><span>Discount{inv.discount_type === 'percentage' ? ` (${inv.discount_value}%)` : ''}</span><span>-{formatCurrencyDecimals(inv.discount_amount, inv.currency)}</span></div>}
-                  <div className="sinv-total-row"><span>Taxable Amount</span><span>{formatCurrencyDecimals(inv.taxable_amount, inv.currency)}</span></div>
-                  <div className="sinv-total-row"><span>VAT</span><span>{formatCurrencyDecimals(inv.tax_amount, inv.currency)}</span></div>
+                  <div className="sinv-total-row"><span>Subtotal</span><span>{(historicalHeaderValue(inv,'subtotal',inv.subtotal)===null ? 'Not established' : formatCurrencyDecimals(inv.subtotal, inv.currency))}</span></div>
+                  {inv.discount_amount > 0 && <div className="sinv-total-row sinv-disc-row"><span>Discount{!inv.historical_details && inv.discount_type === 'percentage' ? ` (${inv.discount_value}%)` : ''}</span><span>-{formatCurrencyDecimals(inv.discount_amount, inv.currency)}</span></div>}
+                  <div className="sinv-total-row"><span>Taxable Amount</span><span>{(historicalHeaderValue(inv,'taxable_amount',inv.taxable_amount)===null ? 'Not established' : formatCurrencyDecimals(inv.taxable_amount, inv.currency))}</span></div>
+                  <div className="sinv-total-row"><span>VAT</span><span>{(historicalHeaderValue(inv,'tax_amount',inv.tax_amount)===null ? 'Not established' : formatCurrencyDecimals(inv.tax_amount, inv.currency))}</span></div>
                   <div className="sinv-total-divider" />
                   <div className="sinv-total-row sinv-total-grand"><span>Total</span><span>{formatCurrencyDecimals(inv.total_amount, inv.currency)}</span></div>
                   {inv.status !== 'draft' && (<>
@@ -502,13 +507,14 @@ const SingleInvoice = () => {
                         <td className="sinv-item-num">{i + 1}</td>
                         <td>
                           <p className="sinv-item-desc">{item.description}</p>
-                          {item.product_sku && <p className="sinv-item-sku">SKU: {item.product_sku} {item.product_uom ? `· ${item.product_uom}` : ''}</p>}
+                          {inv.historical_details && historicalLineValue(inv,item,'size',null) && <p className="sinv-item-sku">Size: {historicalLineValue(inv,item,'size',null)}</p>}
+                          {(inv.historical_details ? historicalLineValue(inv,item,'sku',null) : item.product_sku) && <p className="sinv-item-sku">SKU: {inv.historical_details ? historicalLineValue(inv,item,'sku',null) : item.product_sku} {item.product_uom ? `· ${item.product_uom}` : ''}</p>}
                         </td>
                         <td className="sinv-num-col">{item.quantity}</td>
                         <td className="sinv-num-col">{formatCurrencyDecimals(item.unit_price, inv.currency)}</td>
                         <td className="sinv-num-col">{item.discount_amount > 0 ? `-${formatCurrencyDecimals(item.discount_amount, inv.currency)}` : '—'}</td>
-                        <td className="sinv-num-col">{item.tax_rate}%</td>
-                        <td className="sinv-num-col">{formatCurrencyDecimals(item.tax_amount, inv.currency)}</td>
+                        <td className="sinv-num-col">{historicalLineValue(inv,item,'tax_rate',item.tax_rate)===null ? 'Not established' : `${item.tax_rate}%`}</td>
+                        <td className="sinv-num-col">{historicalLineValue(inv,item,'tax_amount',item.tax_amount)===null ? 'Not established' : formatCurrencyDecimals(item.tax_amount, inv.currency)}</td>
                         <td className="sinv-num-col sinv-line-total">{formatCurrencyDecimals(item.line_total, inv.currency)}</td>
                       </tr>
                     ))}
@@ -581,7 +587,7 @@ const SingleInvoice = () => {
                 <div className="sinv-payments-header">
                   <h3 className="sinv-card-title"><i className="fas fa-bell" /> Reminder History ({inv.reminder_history?.length || 0})</h3>
                   {canSendReminder && inv.status === 'overdue' && Number(inv.balance_due) > 0 && (
-                    <PermissionGate permission="invoices.send_reminder"><button
+                    !inv.historical_details && <PermissionGate permission="invoices.send_reminder"><button
                       className="sinv-add-payment-btn sinv-reminder-send"
                       onClick={() => setConfirm({ open: true, type: 'send-reminder', id: inv.id })}
                       type="button"
@@ -627,7 +633,7 @@ const SingleInvoice = () => {
               <motion.div className={`sinv-card theme-${theme}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.21 }}>
                 <div className="sinv-payments-header">
                   <h3 className="sinv-card-title"><i className="fas fa-link" /> Payment Requests ({inv.payment_links?.length || 0})</h3>
-                  {payableStatuses.includes(inv.status) && can('payment_links.create') && (
+                  {!inv.historical_details && payableStatuses.includes(inv.status) && can('payment_links.create') && (
                     <PermissionGate permission="payment_links.create"><button className="sinv-add-payment-btn sinv-link-create" onClick={() => setPaymentLinkOpen(true)} type="button">
                       <i className="fas fa-plus" /> Create Request
                     </button></PermissionGate>
@@ -697,7 +703,7 @@ const SingleInvoice = () => {
               <motion.div className={`sinv-card theme-${theme}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.22 }}>
                 <div className="sinv-payments-header">
                   <h3 className="sinv-card-title"><i className="fas fa-money-bill-wave" /> Payment History ({inv.payments?.length || 0})</h3>
-                  {payableStatuses.includes(inv.status) && canRecordPayment && (
+                  {!inv.historical_details && payableStatuses.includes(inv.status) && canRecordPayment && (
                     <PermissionGate permission="payments.record"><button className="sinv-add-payment-btn" onClick={() => setPaymentOpen(true)} type="button">
                       <i className="fas fa-plus" /> Record Payment
                     </button></PermissionGate>
@@ -745,7 +751,7 @@ const SingleInvoice = () => {
                                 </button></PermissionGate>
                               )}
                             </>
-                          ) : can('receipts.issue') ? (
+                          ) : !inv.historical_details && can('receipts.issue') ? (
                             <PermissionGate permission="receipts.issue"><button
                               className="sinv-receipt-issue"
                               type="button"
@@ -756,7 +762,7 @@ const SingleInvoice = () => {
                           ) : (
                             <span className="sinv-receipt-pending">No receipt issued</span>
                           )}
-                          {can('payments.reverse') && !pmt.receipt && (
+                          {!inv.historical_details && can('payments.reverse') && !pmt.receipt && (
                             <PermissionGate permission="payments.reverse"><button className="sinv-payment-delete" title="Reverse payment" type="button"
                               onClick={() => setConfirm({ open: true, type: 'delete-payment', id: pmt.id })}>
                               <i className="fas fa-rotate-left" />
@@ -822,7 +828,7 @@ const SingleInvoice = () => {
         onClose={() => setSendModalOpen(false)}
         onSent={() => fetchSingleInvoice(inv.id)}
         documentType="invoice"
-        documentNumber={inv?.invoice_number}
+        documentNumber={inv?.customer_document_number || inv?.invoice_number}
         documentId={inv?.id}
         documentData={inv}
         clientName={inv?.client?.company_name}

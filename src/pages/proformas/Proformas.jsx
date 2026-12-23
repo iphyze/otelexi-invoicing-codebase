@@ -32,14 +32,14 @@ const STATUS_META = {
 
 const proformaConversionMessage = (status) => {
   if (status === 'draft') {
-    return 'This proforma is still in Draft and has not been emailed or approved. You can still convert it to a final invoice. No email will be sent. The proforma will be marked as converted. Stock will be deducted when the invoice is finalized.';
+    return 'This proforma is still in Draft and has not been emailed or approved. You can still convert it to a final invoice. No email will be sent. The proforma will be marked as converted. Stock will be handled according to the inventory preference when the invoice is finalized.';
   }
 
   if (status === 'sent') {
-    return 'This proforma has been sent but has not been approved. You can still convert it to a final invoice. No additional email will be sent. The proforma will be marked as converted. Stock will be deducted when the invoice is finalized.';
+    return 'This proforma has been sent but has not been approved. You can still convert it to a final invoice. No additional email will be sent. The proforma will be marked as converted. Stock will be handled according to the inventory preference when the invoice is finalized.';
   }
 
-  return 'Convert this proforma to a final invoice? The proforma will be marked as converted. Stock will be deducted when the invoice is finalized.';
+  return 'Convert this proforma to a final invoice? The proforma will be marked as converted. Stock will be handled according to the inventory preference when the invoice is finalized.';
 };
 
 const StatusBadge = ({ status, isExpired }) => {
@@ -379,7 +379,7 @@ const Proformas = () => {
                       <td>
                         <div className="pft-num-cell">
                           <button className="pft-num-link" onClick={() => navigate(`/proformas/${p.id}`)} type="button">
-                            {p.proforma_number}
+                            {p.proforma_number}{p.external_document_number && p.external_document_number !== p.proforma_number && <small style={{display:"block",fontWeight:"normal"}}>Ext: {p.external_document_number}</small>}
                           </button>
                           <div className="pft-num-meta">
                             <span className="pft-items-count">{p.item_count} item{p.item_count !== 1 ? 's' : ''}</span>

@@ -1,3 +1,4 @@
+import HistoricalDetails, { historicalHeaderValue, historicalLineValue } from '../../components/numbering/HistoricalDetails';
 import ChangeDocumentNumber from '../../components/numbering/ChangeDocumentNumber';
 import ConversionConfirmModal from '../../components/numbering/ConversionConfirmModal';
 import ReturnToDraft from '../../components/documents/ReturnToDraft';
@@ -26,14 +27,14 @@ import Skeleton from '../../components/Sekeleton';
 
 const proformaConversionMessage = (status) => {
   if (status === 'draft') {
-    return 'This proforma is still in Draft and has not been emailed or approved. You can still convert it to a final invoice. No email will be sent. The proforma will be marked as converted. Stock will be deducted when the invoice is finalized.';
+    return 'This proforma is still in Draft and has not been emailed or approved. You can still convert it to a final invoice. No email will be sent. The proforma will be marked as converted. Stock will be handled according to the inventory preference when the invoice is finalized.';
   }
 
   if (status === 'sent') {
-    return 'This proforma has been sent but has not been approved. You can still convert it to a final invoice. No additional email will be sent. The proforma will be marked as converted. Stock will be deducted when the invoice is finalized.';
+    return 'This proforma has been sent but has not been approved. You can still convert it to a final invoice. No additional email will be sent. The proforma will be marked as converted. Stock will be handled according to the inventory preference when the invoice is finalized.';
   }
 
-  return 'Convert this proforma to a final invoice? The proforma will be marked as converted. Stock will be deducted when the invoice is finalized.';
+  return 'Convert this proforma to a final invoice? The proforma will be marked as converted. Stock will be handled according to the inventory preference when the invoice is finalized.';
 };
 
 const SingleProforma = () => {
@@ -167,7 +168,7 @@ const SingleProforma = () => {
                 <div className="sp-hero-left">
                   <div className="sp-hero-icon"><i className="fas fa-file-circle-check" /></div>
                   <div className="sp-hero-text">
-                    <h1 className="sp-hero-num">{p.proforma_number}</h1>
+                    <h1 className="sp-hero-num">{p.proforma_number}</h1>{p.external_document_number && p.external_document_number !== p.proforma_number && <small style={{display:"block"}}>External: {p.external_document_number} · Customer: {p.customer_document_number}</small>}
                     <div className="sp-hero-meta">
                       <span className={`sp-status-badge ${statusMeta.cls}`}>
                         <i className={`fas ${statusMeta.icon}`} /> {statusMeta.label}
@@ -187,45 +188,46 @@ const SingleProforma = () => {
                 </div>
 
                 <div className="sp-hero-actions">
+                  <HistoricalDetails kind="proforma" document={p} className="sp-act-btn primary" onSaved={()=>setRetryCount(c=>c+1)} />
                   <ChangeDocumentNumber kind="proforma" document={p} className="sp-act-btn" onSaved={()=>setRetryCount(c=>c+1)} />
-                  <ReturnToDraft kind="proforma" document={p} className="sp-act-btn" />
+                  {!p.historical_details && <ReturnToDraft kind="proforma" document={p} className="sp-act-btn" />}
 
                   {/* ── PDF Download — always visible when proforma is loaded ── */}
                   {/* <PDFDownloadButton type="proforma" doc={p} label="Download PDF"/> */}
                 
-                <PermissionGate permission="proformas.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/proformas/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>
+                {<PermissionGate permission="proformas.download"><button className='pdf-dl-btn' type="button" onClick={() => navigate(`/proformas/${id}/preview`)}><i className="fas fa-file-pdf"/> Preview</button></PermissionGate>}
                 <PDFDownloadButton type="proforma" doc={p} label="Print" printMode />
 
-                  {isMine && (<PermissionGate permission="proformas.delete"><button className="sp-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete and roll back">
+                  {isMine && (!p.historical_details && <PermissionGate permission="proformas.delete"><button className="sp-act-btn danger" onClick={() => setConfirm({ open: true, type: 'delete' })} type="button" title="Delete and roll back">
                         <i className="fas fa-trash" />
                       </button></PermissionGate>)}
                 {p.status === 'draft' && isMine && (
                     <>
-                      <PermissionGate permission="proformas.update"><button className="sp-act-btn primary" onClick={() => navigate(`/proformas/${id}/edit`)} type="button">
+                      {!p.historical_details && <PermissionGate permission="proformas.update"><button className="sp-act-btn primary" onClick={() => navigate(`/proformas/${id}/edit`)} type="button">
                         <i className="fas fa-pen" /> Edit
-                      </button></PermissionGate>
-                      <PermissionGate permission="proformas.send"><button className="sp-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
+                      </button></PermissionGate>}
+                      {!p.historical_details && <PermissionGate permission="proformas.send"><button className="sp-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
                         <i className="fas fa-paper-plane" /> Email PDF
-                      </button></PermissionGate>
+                      </button></PermissionGate>}
                     </>
                   )}
                   {['sent', 'approved'].includes(p.status) && isMine && (
-                    <PermissionGate permission="proformas.send"><button className="sp-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
+                    !p.historical_details && <PermissionGate permission="proformas.send"><button className="sp-act-btn send" onClick={() => setSendModalOpen(true)} type="button">
                       <i className="fas fa-envelope" /> Email PDF
                     </button></PermissionGate>
                   )}
                   {p.status === 'sent' && !p.is_expired && isMine && (
                     <>
-                      <PermissionGate permission="proformas.approve"><button className="sp-act-btn approve" onClick={() => setConfirm({ open: true, type: 'approve' })} type="button">
+                      {!p.historical_details && <PermissionGate permission="proformas.approve"><button className="sp-act-btn approve" onClick={() => setConfirm({ open: true, type: 'approve' })} type="button">
                         <i className="fas fa-circle-check" /> Approve
-                      </button></PermissionGate>
-                      <PermissionGate permission="proformas.reject"><button className="sp-act-btn reject" onClick={() => setRejectOpen(true)} type="button">
+                      </button></PermissionGate>}
+                      {!p.historical_details && <PermissionGate permission="proformas.reject"><button className="sp-act-btn reject" onClick={() => setRejectOpen(true)} type="button">
                         <i className="fas fa-circle-xmark" /> Reject
-                      </button></PermissionGate>
+                      </button></PermissionGate>}
                     </>
                   )}
                   {!p.is_expired && ['draft', 'sent', 'approved'].includes(p.status) && isMine && (
-                    <PermissionGate permission="proformas.convert_invoice"><button className="sp-act-btn invoice" onClick={() => setConfirm({ open: true, type: 'convert-invoice' })} type="button">
+                    !p.historical_details && <PermissionGate permission="proformas.convert_invoice"><button className="sp-act-btn invoice" onClick={() => setConfirm({ open: true, type: 'convert-invoice' })} type="button">
                       <i className="fas fa-file-invoice" /> Convert to Invoice
                     </button></PermissionGate>
                   )}
@@ -274,7 +276,7 @@ const SingleProforma = () => {
                       { icon: 'fa-location-dot',   label: 'Location', value: [p.client?.city, p.client?.state, p.client?.country].filter(Boolean).join(', ') },
                       { icon: 'fa-file-pen',       label: 'From Quote', value: p.quotation_number },
                       { icon: 'fa-calendar-plus',  label: 'Issued',   value: new Date(p.issue_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) },
-                      { icon: 'fa-calendar-xmark', label: 'Expires',  value: new Date(p.expiry_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) },
+                      { icon: 'fa-calendar-xmark', label: 'Expires',  value: (historicalHeaderValue(p,'due_or_expiry_date',p.expiry_date)===null ? 'Not established' : new Date(p.expiry_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) },
                     ].map((row) => row.value ? (
                       <div key={row.label} className="sp-info-row">
                         <div className="sp-info-icon"><i className={`fas ${row.icon}`} /></div>
@@ -296,15 +298,15 @@ const SingleProforma = () => {
                 >
                   <h3 className="sp-card-title"><i className="fas fa-receipt" /> Financial Summary</h3>
                   <div className="sp-totals">
-                    <div className="sp-total-row"><span>Subtotal</span><span>{formatCurrencyDecimals(p.subtotal, p.currency)}</span></div>
+                    <div className="sp-total-row"><span>Subtotal</span><span>{(historicalHeaderValue(p,'subtotal',p.subtotal)===null ? 'Not established' : formatCurrencyDecimals(p.subtotal, p.currency))}</span></div>
                     {p.discount_amount > 0 && (
                       <div className="sp-total-row sp-disc-row">
-                        <span>Discount{p.discount_type === 'percentage' ? ` (${p.discount_value}%)` : ''}</span>
+                        <span>Discount{!p.historical_details && p.discount_type === 'percentage' ? ` (${p.discount_value}%)` : ''}</span>
                         <span>-{formatCurrencyDecimals(p.discount_amount, p.currency)}</span>
                       </div>
                     )}
-                    <div className="sp-total-row"><span>Taxable Amount</span><span>{formatCurrencyDecimals(p.taxable_amount, p.currency)}</span></div>
-                    <div className="sp-total-row"><span>VAT</span><span>{formatCurrencyDecimals(p.tax_amount, p.currency)}</span></div>
+                    <div className="sp-total-row"><span>Taxable Amount</span><span>{(historicalHeaderValue(p,'taxable_amount',p.taxable_amount)===null ? 'Not established' : formatCurrencyDecimals(p.taxable_amount, p.currency))}</span></div>
+                    <div className="sp-total-row"><span>VAT</span><span>{(historicalHeaderValue(p,'tax_amount',p.tax_amount)===null ? 'Not established' : formatCurrencyDecimals(p.tax_amount, p.currency))}</span></div>
                     <div className="sp-total-divider" />
                     <div className="sp-total-row sp-total-grand"><span>Total</span><span>{formatCurrencyDecimals(p.total_amount, p.currency)}</span></div>
                     {p.currency === 'USD' && (
@@ -360,13 +362,14 @@ const SingleProforma = () => {
                           <td className="sp-item-num">{i + 1}</td>
                           <td>
                             <p className="sp-item-desc">{item.description}</p>
-                            {item.product_sku && <p className="sp-item-sku">SKU: {item.product_sku}</p>}
+                          {p.historical_details && historicalLineValue(p,item,'size',null) && <p className="sp-item-sku">Size: {historicalLineValue(p,item,'size',null)}</p>}
+                            {(p.historical_details ? historicalLineValue(p,item,'sku',null) : item.product_sku) && <p className="sp-item-sku">SKU: {p.historical_details ? historicalLineValue(p,item,'sku',null) : item.product_sku}</p>}
                           </td>
                           <td className="sp-num-col">{item.quantity}</td>
                           <td className="sp-num-col">{formatCurrencyDecimals(item.unit_price, p.currency)}</td>
                           <td className="sp-num-col">{item.discount_amount > 0 ? `-${formatCurrencyDecimals(item.discount_amount, p.currency)}` : '—'}</td>
-                          <td className="sp-num-col">{item.tax_rate}%</td>
-                          <td className="sp-num-col">{formatCurrencyDecimals(item.tax_amount, p.currency)}</td>
+                          <td className="sp-num-col">{historicalLineValue(p,item,'tax_rate',item.tax_rate)===null ? 'Not established' : `${item.tax_rate}%`}</td>
+                          <td className="sp-num-col">{historicalLineValue(p,item,'tax_amount',item.tax_amount)===null ? 'Not established' : formatCurrencyDecimals(item.tax_amount, p.currency)}</td>
                           <td className="sp-num-col sp-line-total">{formatCurrencyDecimals(item.line_total, p.currency)}</td>
                         </tr>
                       ))}
@@ -413,7 +416,7 @@ const SingleProforma = () => {
         onClose={() => setSendModalOpen(false)}
         onSent={() => setRetryCount((count) => count + 1)}
         documentType="proforma"
-        documentNumber={p?.proforma_number}
+        documentNumber={p?.customer_document_number || p?.proforma_number}
         documentId={p?.id}
         documentData={p}
         clientName={p?.client?.company_name}

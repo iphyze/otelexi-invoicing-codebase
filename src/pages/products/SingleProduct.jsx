@@ -12,6 +12,7 @@ import useToastStore from '../../stores/useToastStore';
 import ConfirmModal from '../../components/modals/ConfirmModal';
 import { ProductFormModal } from './ProductModals';
 import './SingleProduct.css';
+import sampleService from '../../services/sampleService';
 
 // ── Info Row ──────────────────────────────────────────────────────
 const InfoRow = ({ icon, label, value, children }) => {
@@ -92,6 +93,15 @@ const StockIndicator = ({ product }) => {
       </div>
     </div>
   );
+};
+
+// Independent read: a missing sample migration must not prevent product details loading.
+const SampleStockBalances = ({id}) => {
+  const [result,setResult]=useState(null),[error,setError]=useState(false),[retry,setRetry]=useState(0);
+  useEffect(()=>{let active=true;setResult(null);setError(false);sampleService.productBalances(id).then(({data})=>{if(active)setResult(data.data);}).catch(()=>{if(active)setError(true);});return()=>{active=false;};},[id,retry]);
+  if(error)return <InfoRow icon="fa-box-open" label="Sample balances"><span className="sp-info-value">Unavailable <button type="button" className="sp-action-btn" onClick={()=>setRetry(n=>n+1)}>Retry</button></span></InfoRow>;
+  if(!result)return <InfoRow icon="fa-box-open" label="Sample balances" value="Loading…"/>;
+  return <><InfoRow icon="fa-box-open" label="Out on samples" value={String(result.outstanding)}/><InfoRow icon="fa-triangle-exclamation" label="Sample quarantine" value={String(result.quarantined)}/><InfoRow icon="fa-boxes-stacked" label="Total accounted stock" value={String(result.total_accounted)}/></>;
 };
 
 // ── Main Page ─────────────────────────────────────────────────────
@@ -295,7 +305,7 @@ const SingleProduct = () => {
                 >
                   <h3 className="sp-card-title"><i className="fas fa-warehouse" /> Stock</h3>
                   <div className="sp-info-list">
-                    <InfoRow icon="fa-boxes-stacked" label="Current Stock">
+                    <InfoRow icon="fa-boxes-stacked" label="Available Stock">
                       <span className="sp-info-value">
                         {product.stock_quantity} {product.unit_of_measure}(s)
                       </span>
@@ -308,9 +318,10 @@ const SingleProduct = () => {
                       <StockIndicator product={product} />
                     </div>
 
+                    <PermissionGate permission={["samples.view","samples.view_all"]}><SampleStockBalances key={product.id} id={product.id}/></PermissionGate>
                     <InfoRow icon="fa-circle-info" label="Stock Deduction">
                       <span className="sp-info-value" style={{ opacity: 0.6, fontSize: '12.5px' }}>
-                        Deducted only when a final invoice is issued
+                        Deducted on normal invoice finalization or sample issue; eligible returns restore available stock.
                       </span>
                     </InfoRow>
                   </div>

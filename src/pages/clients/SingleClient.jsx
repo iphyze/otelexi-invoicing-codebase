@@ -1,3 +1,4 @@
+import {SampleOverview} from '../samples/SampleManagement';
 import PermissionGate from '../../components/PermissionGate';
 // pages/clients/SingleClient.jsx
 import React, { useState, useEffect } from 'react';
@@ -345,6 +346,7 @@ const SingleClient = () => {
                   </div>
                 )}
               </motion.div></PermissionGate>
+              <PermissionGate permission="samples.view"><SampleOverview clientId={client.id}/></PermissionGate>
             </>
           )}
         </div>

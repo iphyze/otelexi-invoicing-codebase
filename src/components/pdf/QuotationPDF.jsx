@@ -61,7 +61,7 @@ const QuotationPDF = ({ quotation: doc, settings, docType = 'quotation' }) => {
   // Determine Logic based on Document Type
   const isProforma = docType === 'proforma';
   const docTitle = isProforma ? 'PROFORMA INVOICE #' : 'QUOTATION #';
-  const docNumber = isProforma ? doc.proforma_number : doc.quotation_number;
+  const docNumber = doc.customer_document_number || (isProforma ? doc.proforma_number : doc.quotation_number);
 
   // Handle Expiry Date (Quotation) vs Due Date (Proforma)
   const dateLabel = isProforma ? 'Due Date:' : 'Expiry Date:';

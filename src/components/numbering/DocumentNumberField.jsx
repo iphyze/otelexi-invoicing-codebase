@@ -70,7 +70,7 @@ export default function DocumentNumberField({ field, saving, type }) {
   const message = !field.ready ? 'Select a client and issue date first.' : error || (field.manual ? (field.valid ? 'Number is available.' : 'Checking availability…') : field.automaticReady ? 'Edit this number if needed. If unchanged, the system allocates the next available number when saved.' : field.current ? 'Preview unavailable. You can still save with automatic numbering; the server will assign and validate the number.' : 'Loading the next automatic number. You can save without waiting for the preview.');
   return <div className="dn-number-field dn-number-form-card">
     <div className="dn-number-heading">
-      <label className="dn-number-title" htmlFor={id}><span className="dn-number-title-icon" aria-hidden="true"><i className="fas fa-hashtag"/></span>{label}</label>
+      <label className="dn-number-title" htmlFor={id}><span className="dn-number-title-icon" aria-hidden="true"><i className="fas fa-hashtag"/></span>Internal {label.toLowerCase()}</label>
       <div className="dn-number-heading-actions">
       <QuickNumberingSettings clientId={field.clientId} issueDate={field.issueDate} type={type} disabled={saving} onSaved={field.retry}/>
       {field.manual ? <button type="button" className="dn-number-mode" disabled={saving || !field.ready} onClick={field.automatic}>

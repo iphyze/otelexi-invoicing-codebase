@@ -10,8 +10,11 @@ import ProformaPDF from '../components/pdf/ProformaPDF';
 import ReceiptPDF from '../components/pdf/ReceiptPDF';
 import CreditNotePDF from '../components/pdf/CreditNotePDF';
 import DeliveryNotePDF from '../components/pdf/DeliveryNotePDF';
+import SampleNotePDF from '../components/pdf/SampleNotePDF';
+import {currentAccessEpoch,isCurrentAccess} from '../permissions/accessEpoch';
 
 const ENDPOINTS = {
+  sample_note: { detail: id => `/sample-notes/${id}`, send: id => `/sample-notes/${id}/send`, label: 'Sample_Note', numberKey: 'number' },
   invoice: {
     detail: (id) => `/invoices/${id}`,
     send: (id) => `/invoices/${id}/send`,
@@ -55,6 +58,7 @@ const safeFileNumber = (value = 'Document') =>
 
 const pdfElement = (type, documentData, settings) => {
   switch (type) {
+    case 'sample_note': return <SampleNotePDF note={documentData} settings={settings} />;
     case 'invoice':
       return <InvoicePDF invoice={documentData} settings={settings} />;
     case 'quotation':
@@ -73,7 +77,7 @@ const pdfElement = (type, documentData, settings) => {
 };
 
 export const fetchDocumentEmailHistory = async (documentType, documentId) => {
-  const response = await api.get(`/documents/${documentId}/email-history`, {
+  const response = await api.get(documentType === 'sample_note' ? `/sample-notes/${documentId}/email-history` : `/documents/${documentId}/email-history`, {
     params: { type: documentType },
   });
   return response.data?.data || [];
@@ -85,7 +89,7 @@ export const buildDocumentPdfAttachment = async (type, documentData, settings) =
     throw new Error('The document is unavailable for PDF generation.');
   }
 
-  const number = documentData[config.numberKey] || 'Document';
+  const number = (['invoice','quotation','proforma'].includes(type) ? documentData.customer_document_number : null) || documentData[config.numberKey] || 'Document';
   const fileName = `Otelex_${config.label}_${safeFileNumber(number)}.pdf`;
   const blob = await pdf(pdfElement(type, documentData, settings)).toBlob();
 
@@ -112,6 +116,7 @@ export const sendDocumentWithPdf = async ({
   if (!config) throw new Error('Unknown document type.');
   if (!documentId) throw new Error('Document ID is required.');
 
+  const epoch = currentAccessEpoch();
   onStage('preparing');
 
   const documentResponse = documentData
@@ -119,8 +124,8 @@ export const sendDocumentWithPdf = async ({
     : await api.get(config.detail(documentId));
   const fullDocument = documentData || documentResponse.data?.data;
 
-  const settingsResponse = await api.get('/settings');
-  const settings = settingsResponse.data?.data || null;
+  const settingsResponse = documentType === 'sample_note' ? null : await api.get('/settings');
+  const settings = settingsResponse?.data?.data || fullDocument?.branding || null;
 
   onStage('generating');
   // The API moves draft/rejected quotes and proformas to sent only after
@@ -136,6 +141,10 @@ export const sendDocumentWithPdf = async ({
   formData.append('pdf_attachment', pdfAttachment, pdfAttachment.name);
   formData.append('mail_provider', mailProvider || 'system');
 
+  if (documentType === 'sample_note') {
+    if (!isCurrentAccess(epoch)) throw new Error('Access changed. Reopen the sample note.');
+    formData.append('sample_revision', String(fullDocument.sample_revision));
+  }
   onStage('sending');
-  return api.post(config.send(documentId), formData);
+  return api.post(config.send(documentId), formData, documentType === 'sample_note' ? { skipRetry: true } : undefined);
 };

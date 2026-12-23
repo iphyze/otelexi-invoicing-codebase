@@ -14,9 +14,9 @@ class PreviewDb extends mysqli {
     public function execute_query(string $sql,array $p=[]): mysqli_result|bool {
         if ($this->readOnly && (preg_match('/^(INSERT|UPDATE|DELETE|REPLACE)\b/i',$sql)||str_contains($sql,'FOR UPDATE'))) throw new LogicException('Write/lock in read-only preview');
         if (str_contains($sql,'FROM users u')) return new mysqli_result(array_map(fn($key)=>['user_id'=>1,'role'=>'sales','permission_source'=>'custom','permission_key'=>$key],$this->previewGrants?:[null]));
-        if (preg_match('/^SELECT client_id,created_by,status,expiry_date,(quotation|proforma)_number AS source_number FROM (quotations|proforma_invoices) WHERE id=\?$/',$sql,$m)) {
+        if (preg_match('/^SELECT client_id,created_by,status,expiry_date,external_document_number,document_number_display,deduct_stock,stock_skip_reason,historical_entry,(quotation|proforma)_number AS source_number FROM (quotations|proforma_invoices) WHERE id=\?$/',$sql,$m)) {
             $r=$this->state['documents'][$m[2]][$p[0]]??null;
-            return new mysqli_result($r?[$r+['source_number'=>$r[$m[1].'_number'],'expiry_date'=>'2099-12-31']]:[]);
+            return new mysqli_result($r?[$r+['source_number'=>$r[$m[1].'_number'],'expiry_date'=>'2099-12-31','external_document_number'=>null,'document_number_display'=>'external','deduct_stock'=>1,'stock_skip_reason'=>null,'historical_entry'=>0]]:[]);
         }
         if ($sql==='SELECT id,is_active FROM clients WHERE id=?') return new mysqli_result(in_array($p[0],$this->state['clients'],true)?[['id'=>$p[0],'is_active'=>1]]:[]);
         if (preg_match('/^SELECT \* FROM (quotations|proforma_invoices|invoices) WHERE id=\?$/',$sql,$m)) return new mysqli_result(isset($this->state['documents'][$m[1]][$p[0]])?[$this->state['documents'][$m[1]][$p[0]]]:[]);
@@ -55,6 +55,11 @@ foreach([['proforma','invoice','INV/2026/001'],['quotation','invoice','INV/2026/
     if($target==='invoice'){eq($p['manual_validation']['historical'],false);eq($p['number'],'INV/2026/107');}
 }
 $q=['type'=>'invoice','source_type'=>'proforma','source_id'=>'1'];
+$conn->state['documents']['proforma_invoices'][1]['external_document_number']='PRO/2026/045';
+$conn->state['documents']['proforma_invoices'][1]['deduct_stock']=0;
+$conn->state['documents']['proforma_invoices'][1]['stock_skip_reason']='Historical';
+$conn->state['documents']['proforma_invoices'][1]['historical_entry']=1;
+$opts=preview($conn,$q)['source_options'];eq($opts['external_document_number'],'INV/2026/045');eq($opts['deduct_stock'],false);eq($opts['historical_entry'],true);
 $conn->state['ledger']['INV/2026/001']=['INV/2026/001','invoice',10,0,null,2026,2026,1,1];
 $p=preview($conn,$q+['manual_document_number'=>'INV/2026/001']);eq($p['manual_validation']['valid'],true);eq($p['manual_validation']['historical'],true);eq($p['manual_validation']['can_reuse_history'],true);
 $conn->previewGrants=array_values(array_diff($conn->previewGrants,['document_numbering.advance_sequence']));

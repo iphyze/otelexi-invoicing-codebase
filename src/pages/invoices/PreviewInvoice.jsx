@@ -7,6 +7,9 @@ import useThemeStore from '../../stores/useThemeStore';
 import useInvoiceStore from '../../stores/useInvoiceStore';
 import useToastStore from '../../stores/useToastStore';
 import PDFDownloadButton from '../../components/pdf/PDFDownloadButton';
+import {PDFViewer} from '@react-pdf/renderer';
+import HistoricalSourcePDF, {canRenderHistorical} from '../../components/pdf/HistoricalSourcePDF';
+import {usePermissions} from '../../permissions/usePermissions';
 import { fmt, STATUS_META } from '../../utils/helper';
 import PreviewInvoicePDF from '../../components/pdf/PreviewInvoicePDF';
 import { motion } from 'framer-motion';
@@ -15,6 +18,7 @@ import Skeleton from '../../components/Sekeleton';
 
 const PreviewInvoice = () => {
   const { id } = useParams();
+  const {can}=usePermissions();
   const navigate = useNavigate();
   const { theme } = useThemeStore();
   const { showToast } = useToastStore();
@@ -42,7 +46,7 @@ const PreviewInvoice = () => {
 
       <div className="page-content">
         <PageNav
-          pageTitle={`Invoice Preview - ${inv?.invoice_number}`}
+          pageTitle={`Invoice Preview - ${inv?.customer_document_number || inv?.invoice_number}`}
           links={[
             { label: 'Dashboard', to: '/' }, 
             { label: 'Invoices', to: '/invoices' }, 
@@ -87,7 +91,7 @@ const PreviewInvoice = () => {
               
               </div>
 
-              <PreviewInvoicePDF doc={inv}/>
+              {inv.historical_details ? (can('invoices.download') && canRenderHistorical('invoice',inv) ? <PDFViewer style={{width:'100%',height:'75vh',border:0}}><HistoricalSourcePDF kind="invoice" doc={inv}/></PDFViewer> : <p>Historical PDF unavailable.</p>) : <PreviewInvoicePDF doc={inv}/>}
 
             </div>
           )}

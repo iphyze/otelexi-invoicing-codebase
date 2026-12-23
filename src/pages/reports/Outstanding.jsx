@@ -17,6 +17,8 @@ const BUCKET_COLORS = {
   1: { bg: '#f59e0b', label: '1–30 days',  cls: 'rpt-bucket-1' },
   2: { bg: '#f97316', label: '31–60 days', cls: 'rpt-bucket-2' },
   3: { bg: '#ef4444', label: '61–90 days', cls: 'rpt-bucket-3' },
+  5: { bg: '#64748b', label: 'Due date unknown' },
+  6: { bg: '#64748b', label: 'Payment unverified' },
   4: { bg: '#7f1d1d', label: '90+ days',   cls: 'rpt-bucket-4' },
 };
 
@@ -76,7 +78,7 @@ const Outstanding = () => {
           <div className="rpt-filter-group">
             <label className="rpt-filter-label">Aging Bucket</label>
             <div className="rpt-currency-toggle">
-              {[{ v: '', l: 'All' }, { v: 0, l: 'Current' }, { v: 1, l: '1-30' }, { v: 2, l: '31-60' }, { v: 3, l: '61-90' }, { v: 4, l: '90+' }].map((o) => (
+              {[{ v: '', l: 'All' }, { v: 0, l: 'Current' }, { v: 1, l: '1-30' }, { v: 2, l: '31-60' }, { v: 3, l: '61-90' }, { v: 4, l: '90+' }, { v: 5, l: 'Due unknown' }, { v: 6, l: 'Payment unverified' }].map((o) => (
                 <button key={o.l} type="button"
                   className={`rpt-cur-btn ${filters.bucket === o.v ? 'is-active' : ''}`}
                   onClick={() => setF('bucket', o.v)}>{o.l}</button>
@@ -102,7 +104,7 @@ const Outstanding = () => {
             {/* Summary KPIs */}
             <div className="rpt-kpi-grid" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
               {[
-                { label: 'Total Outstanding', value: fmtN(summary.total_outstanding, sym), icon: 'fa-triangle-exclamation', color: '#ef4444' },
+                { label: 'Recorded outstanding (excl. unverified)', value: fmtN(summary.total_outstanding, sym), icon: 'fa-triangle-exclamation', color: '#ef4444' },
                 { label: 'Invoices',          value: summary.total_invoices,               icon: 'fa-file-invoice',         color: '#1a56db' },
                 { label: 'Overdue (90+ days)',value: summary.buckets?.[4]?.count || 0,      icon: 'fa-clock',                color: '#7f1d1d' },
               ].map((k, i) => (
@@ -120,6 +122,7 @@ const Outstanding = () => {
             <motion.div className={`rpt-card theme-${theme}`}
               initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
               <h4 className="rpt-card-title"><i className="fas fa-hourglass-half" /> Aging Buckets</h4>
+              {summary.unverified_count > 0 && <p role="note">{summary.unverified_count} historical invoices have unverified payment evidence: {fmtN(summary.unverified_balance, sym)} recorded balance, excluded from the outstanding KPI. Unknown due dates are not overdue.</p>}
               <div className="rpt-buckets">
                 {summary.buckets?.map((bk, bi) => {
                   const meta = BUCKET_COLORS[bi] || BUCKET_COLORS[0];
@@ -171,16 +174,16 @@ const Outstanding = () => {
                           <tr key={inv.invoice_id} className="rpt-row-link" onClick={() => navigate(`/invoices/${inv.invoice_id}`)}>
                             <td><span className="rpt-link-cell">{inv.invoice_number}</span></td>
                             <td>{inv.company_name}</td>
-                            <td className="rpt-num">{inv.due_date}</td>
+                            <td className="rpt-num">{inv.due_date || 'Not established'}</td>
                             <td className="rpt-num">{fmtN(inv.total_amount, sym)}</td>
                             <td className="rpt-num rpt-val-green">{fmtN(inv.amount_paid, sym)}</td>
-                            <td className="rpt-num rpt-val-red">{fmtN(inv.balance_due, sym)}</td>
+                            <td className="rpt-num rpt-val-red">{fmtN(inv.balance_due, sym)}{inv.aging_bucket===6 && <small> (unverified)</small>}</td>
                             <td>
                               <span className="rpt-aging-badge" style={{ background: `${meta.bg}20`, color: meta.bg }}>
                                 {inv.aging_label}
                               </span>
                             </td>
-                            <td className="rpt-num">{inv.days_overdue > 0 ? `${inv.days_overdue}d` : '—'}</td>
+                            <td className="rpt-num">{inv.aging_bucket < 5 && inv.days_overdue > 0 ? `${inv.days_overdue}d` : '—'}</td>
                           </tr>
                         );
                       })}

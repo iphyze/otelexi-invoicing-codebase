@@ -67,6 +67,7 @@ const shouldRetryRequest = (error, config) => {
 
   const status = error.response?.status;
   if (!status) return true; // network / connection failure
+  if (status === 500 && config.skipServerErrorRetry) return false;
   return RETRYABLE_STATUSES.has(status);
 };
 

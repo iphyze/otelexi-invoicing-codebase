@@ -46,7 +46,7 @@ export default function EditDocumentNumberField({field,type,saving}) {
   const id=useId();
   const label={invoice:'Invoice number',quotation:'Quotation number',proforma:'Proforma number'}[type];
   return <div className="dn-number-field dn-number-form-card">
-    <div className="dn-number-heading"><label className="dn-number-title" htmlFor={id}><span className="dn-number-title-icon" aria-hidden="true"><i className="fas fa-hashtag"/></span>{label}</label>
+    <div className="dn-number-heading"><label className="dn-number-title" htmlFor={id}><span className="dn-number-title-icon" aria-hidden="true"><i className="fas fa-hashtag"/></span>Internal {label.toLowerCase()}</label>
       <div className="dn-number-heading-actions">
       <QuickNumberingSettings clientId={field.clientId} issueDate={field.issueDate} type={type} editing disabled={saving||!field.ready} onSaved={field.retry}/>
       {field.changed&&<button className="dn-number-mode" type="button" onClick={field.reset} disabled={saving}>Keep original number</button>}</div></div>

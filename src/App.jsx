@@ -1,3 +1,6 @@
+import SampleReport from './pages/reports/SampleReport';
+import Samples from './pages/samples/Samples';
+import SampleForm from './pages/samples/SampleForm';
 import DocumentNumbering from './pages/admin/DocumentNumbering';
 import { useEffect } from "react";
 import { Navigate, Routes, Route } from "react-router-dom";
@@ -102,6 +105,11 @@ const App = () => {
         <Route path="/products/categories" element={<ProtectedRoute><PermissionRoute path="/products/categories"><Categories /></PermissionRoute></ProtectedRoute>} />
         <Route path="/products/:id" element={<ProtectedRoute><PermissionRoute path="/products/:id"><SingleProduct /></PermissionRoute></ProtectedRoute>} />
 
+        <Route path="/samples" element={<ProtectedRoute><PermissionRoute path="/samples"><Samples /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/samples/new" element={<ProtectedRoute><PermissionRoute path="/samples/new"><SampleForm key="new" /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/samples/:id" element={<ProtectedRoute><PermissionRoute path="/samples/:id"><SampleForm key="view" readOnly /></PermissionRoute></ProtectedRoute>} />
+        <Route path="/samples/:id/edit" element={<ProtectedRoute><PermissionRoute path="/samples/:id/edit"><SampleForm key="edit" /></PermissionRoute></ProtectedRoute>} />
+
         {/* Quotations Routes - NEEDS PROTECTION */}
         <Route path="/quotations" element={<ProtectedRoute><PermissionRoute path="/quotations"><Quotations/></PermissionRoute></ProtectedRoute>} />
         <Route path="/quotations/new" element={<ProtectedRoute><PermissionRoute path="/quotations/new"><CreateQuotation /></PermissionRoute></ProtectedRoute>} />
@@ -144,6 +152,7 @@ const App = () => {
         <Route path="/profile"          element={<ProtectedRoute><PermissionRoute path="/profile"><Profile /></PermissionRoute></ProtectedRoute>} />
 
         {/* Reports - NEEDS PROTECTION */}
+        <Route path="/reports/samples" element={<ProtectedRoute><PermissionRoute path="/reports/samples"><SampleReport/></PermissionRoute></ProtectedRoute>}/>
         <Route path="/reports/sales"         element={<ProtectedRoute><PermissionRoute path="/reports/sales"><SalesSummary /></PermissionRoute></ProtectedRoute>} />
         <Route path="/reports/top-products"  element={<ProtectedRoute><PermissionRoute path="/reports/top-products"><TopProducts /></PermissionRoute></ProtectedRoute>} />
         <Route path="/reports/vat"           element={<ProtectedRoute><PermissionRoute path="/reports/vat"><VatReport /></PermissionRoute></ProtectedRoute>} />

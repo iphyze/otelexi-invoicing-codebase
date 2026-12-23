@@ -315,6 +315,7 @@ const CustomerPortalPublic = () => {
                 ) : <p className="customer-public-muted">No delivery note has been published for this invoice yet.</p>}
               </section>
 
+              {!!portal?.linked_samples?.length&&<section className="customer-public-card customer-public-section-card"><span className="customer-public-section-label"><i className="fas fa-box-open"/> Samples</span><h2>Samples purchased on this invoice</h2><div className="customer-public-stack-list">{portal.linked_samples.map((sample,i)=><article key={i} className="customer-public-mini-card"><strong>{sample.sample_number}</strong><p>{sample.description}</p><small>Purchased quantity: {sample.quantity}</small></article>)}</div></section>}
               <section className="customer-public-card customer-public-section-card">
                 <span className="customer-public-section-label"><i className="fas fa-receipt" /> Receipts</span>
                 <h2>Payment receipts</h2>

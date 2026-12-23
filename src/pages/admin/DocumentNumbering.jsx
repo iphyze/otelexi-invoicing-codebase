@@ -1,3 +1,4 @@
+import {SampleNumbering} from '../samples/SampleManagement';
 import React,{useEffect,useState} from 'react';
 import Header from '../../components/Header';
 import NavBar from '../../components/NavBar';
@@ -57,6 +58,7 @@ export default function DocumentNumbering(){
       <Pagination page={page} more={clients?.has_more} setPage={setPage} disabled={!clients}/></aside>
       <div className="dn-admin" style={{marginTop:0}}><section className="dn-card"><h2>{selected.company_name}</h2><div className="dn-toolbar dn-year-toolbar"><label className="dn-field">Numbering year<input type="number" min="1901" max="2155" step="1" value={yearInput} disabled={saving} onChange={e=>setYearInput(e.target.value)}/></label><button type="button" className="dn-button" disabled={saving||!editor.snapshot} onClick={applyYear}>Apply year</button><button type="button" className="dn-button" disabled={saving} onClick={()=>{if(discard())editor.reload();}}>Refresh</button></div></section>
       <NumberingEditor editor={editor} company={selected.id===0} disabled={saving}/>
+      {editor.snapshot&&<SampleNumbering clientId={selected.id} year={editor.snapshot.year}/>}
       {mayWrite&&<div className="dn-save-row"><button type="button" className="dn-button" disabled={!dirty||saving} onClick={()=>{if(discard())editor.reload();}}>Discard changes</button><button type="button" className="dn-button primary" disabled={!dirty||saving||!editor.snapshot} onClick={save}>{saving?'Saving…':'Save numbering changes'}</button></div>}
       {can('document_numbering.view_history')&&<History key={selected.id} clientId={selected.id} revision={revision}/>}
       </div></div></div></div></div>;

@@ -3,6 +3,8 @@
 // and the full Notifications page.
 
 export const NOTIFICATION_TYPE_META = {
+  'sample.due': {icon:'fa-calendar-days',color:'#2563eb',label:'Sample Return Due'},
+  'sample.overdue': {icon:'fa-clock',color:'#f59e0b',label:'Sample Overdue'},
   'invoice.created':              { icon: 'fa-file-invoice',          color: '#2563eb', label: 'Invoice Created' },
   'invoice.finalized':            { icon: 'fa-paper-plane',           color: '#2563eb', label: 'Invoice Finalized' },
   'invoice.paid':                 { icon: 'fa-circle-check',          color: '#10b981', label: 'Invoice Paid' },
@@ -57,6 +59,8 @@ export const getNotificationRoute = (modelType, modelId) => {
   const hasId = Number.isFinite(id) && id > 0;
 
   switch (modelType) {
+    case 'Sample':
+      return hasId ? `/samples/${id}` : '/samples';
     case 'Invoice':
       return hasId ? `/invoices/${id}` : '/invoices';
     case 'Quotation':
